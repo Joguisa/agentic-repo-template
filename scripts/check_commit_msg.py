@@ -73,9 +73,19 @@ def validate_header(header: str) -> list[str]:
     return errors
 
 
+def validate_hook_message(message: str) -> list[str]:
+    """Return the violations of a message as the commit-msg hook receives it.
+
+    The hook cannot tell whether git will strip comment lines afterwards: git strips them when the
+    message was edited in an editor and keeps them with -m or -F. Comment lines are therefore
+    ignored here, and range mode validates the stored message verbatim to close that gap.
+    """
+    return validate_message(strip_git_comments(message))
+
+
 def validate_message(message: str) -> list[str]:
-    """Return the violations of a full commit message."""
-    cleaned = strip_git_comments(message)
+    """Return the violations of a commit message exactly as it is stored."""
+    cleaned = message.strip("\n")
     if not cleaned.strip():
         return ["commit message is empty"]
     lines = cleaned.splitlines()
@@ -181,7 +191,7 @@ def main(argv: list[str] | None = None) -> int:
                 failed = failed or bool(errors)
             print(f"checked {len(commits)} commit(s) in {args.revision_range}")
         else:
-            errors = validate_message(_read_message_file(args.message_file))
+            errors = validate_hook_message(_read_message_file(args.message_file))
             _report("commit message", errors)
             failed = bool(errors)
     except subprocess.CalledProcessError as error:

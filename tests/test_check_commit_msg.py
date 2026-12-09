@@ -7,7 +7,14 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 import check_commit_msg
-from check_commit_msg import main, strip_git_comments, validate_header, validate_message
+from check_commit_msg import (
+    SCISSORS_LINE,
+    main,
+    strip_git_comments,
+    validate_header,
+    validate_hook_message,
+    validate_message,
+)
 from conftest import GitRunner
 
 ROCKET = chr(0x1F680)
@@ -56,6 +63,15 @@ INVALID_MESSAGES = {
     "only comments": "# Please enter the commit message\n",
 }
 
+# git keeps comment lines and the scissors section with -m or -F, so the hook cannot reject these;
+# range mode validates the stored message and must.
+HIDDEN_FROM_HOOK = {
+    "trailer after scissors": (
+        f"feat: add runner\n\n{SCISSORS_LINE}\n\nCo-Authored-By: Someone <someone@example.com>\n"
+    ),
+    "emoji in comment line": f"feat: add runner\n\n# shipped {ROCKET}\n",
+}
+
 
 @pytest.mark.parametrize("message", VALID_MESSAGES)
 def test_valid_messages_pass(message: str) -> None:
@@ -85,7 +101,14 @@ def test_git_comments_and_scissors_are_ignored() -> None:
         f"diff with {E_ACUTE} and a very long line {'x' * 120}\n"
     )
     assert strip_git_comments(message) == "feat: add runner"
-    assert validate_message(message) == []
+    assert validate_hook_message(message) == []
+    assert validate_message(message) != []
+
+
+@pytest.mark.parametrize("message", HIDDEN_FROM_HOOK.values(), ids=HIDDEN_FROM_HOOK.keys())
+def test_stored_messages_are_validated_verbatim(message: str) -> None:
+    assert validate_hook_message(message) == []
+    assert validate_message(message) != []
 
 
 SINGLE_LINE_TEXT = st.text(

@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from check_commit_msg import strip_git_comments
+from check_commit_msg import main, strip_git_comments
 from conftest import GitRunner
-from test_check_commit_msg import INVALID_MESSAGES
+from test_check_commit_msg import HIDDEN_FROM_HOOK, INVALID_MESSAGES
 
 CHECKER = Path(__file__).resolve().parents[1] / "scripts" / "check_commit_msg.py"
 
@@ -33,7 +33,7 @@ def _commit(git: GitRunner, tmp_path: Path, message: str) -> tuple[int, str]:
     # Passing the message through a UTF-8 file avoids console code page conversion of arguments.
     message_file = tmp_path / "message.txt"
     message_file.write_text(message, encoding="utf-8", newline="\n")
-    result = git("commit", "--allow-empty", "--cleanup=strip", "-F", str(message_file))
+    result = git("commit", "--allow-empty", "-F", str(message_file))
     return result.returncode, result.stderr.decode("utf-8", errors="replace")
 
 
@@ -51,3 +51,19 @@ def test_invalid_commit_is_rejected(hooked_git: GitRunner, tmp_path: Path, messa
     if strip_git_comments(message).strip():
         assert "commit message:" in stderr, "rejection must come from the hook, not from git"
     assert hooked_git("rev-parse", "--verify", "--quiet", "HEAD").returncode != 0
+
+
+@pytest.mark.parametrize("message", HIDDEN_FROM_HOOK.values(), ids=HIDDEN_FROM_HOOK.keys())
+def test_range_mode_rejects_what_git_keeps_after_the_hook(
+    hooked_git: GitRunner,
+    git_repo: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    message: str,
+) -> None:
+    assert _commit(hooked_git, tmp_path, "chore: initialize repository\n")[0] == 0
+    hooked_git("tag", "base")
+    code, stderr = _commit(hooked_git, tmp_path, message)
+    assert code == 0, stderr
+    monkeypatch.chdir(git_repo)
+    assert main(["--range", "base..HEAD"]) == 1

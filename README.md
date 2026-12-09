@@ -22,6 +22,9 @@ development with AI coding agents.
   header up to 72 characters with a lowercase, imperative description and no trailing period;
   body lines up to 100 characters; no `Co-Authored-By`, "Generated with", or other attribution
   trailers. Runs as a `commit-msg` hook, over a revision range, or on a pull request title.
+  The hook ignores `#` comment lines and the scissors section because git may strip them after
+  the hook runs; range mode (`uv run just commits`, part of `check`) validates the stored
+  message verbatim, so nothing hidden there reaches a pull request unnoticed.
 - **No emojis** (`scripts/check_no_emoji.py`): every tracked text file is scanned. Files that
   must contain emoji are listed in `[tool.check-no-emoji]` in `pyproject.toml`.
 - **Code style**: `ruff` format and lint (including commented-out code, `print`, TODO format,
