@@ -1,0 +1,54 @@
+# Run every recipe through `uv run just <recipe>` so the pinned tool versions in uv.lock are used.
+# Recipes are single commands with no shell syntax, so they behave the same under sh and PowerShell.
+
+set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
+
+# List the available recipes.
+default:
+    @{{just_executable()}} --list
+
+# Install the git hooks managed by pre-commit.
+setup:
+    uv run pre-commit install
+
+# Rewrite files to the enforced format and apply safe lint fixes.
+format:
+    uv run ruff format .
+    uv run ruff check --fix .
+
+# Fail if any file is not formatted.
+format-check:
+    uv run ruff format --check .
+
+# Lint code and spelling; complexity is reported without failing until thresholds are calibrated.
+lint:
+    uv run ruff check .
+    uv run codespell
+    uv run ruff check --select C901 --exit-zero .
+
+# Type-check scripts and tests in strict mode.
+typecheck:
+    uv run mypy
+
+# Run the test suite.
+test:
+    uv run pytest
+
+# Fail if any tracked file contains emoji.
+emoji:
+    uv run python scripts/check_no_emoji.py
+
+# Validate every commit message between the base ref and HEAD.
+commits base="origin/main":
+    uv run python scripts/check_commit_msg.py --range {{base}}..HEAD
+
+# Run the python variant's own gates with its configuration and the root toolchain.
+[working-directory: 'variants/python']
+variant-python:
+    uv run --project ../.. ruff format --check .
+    uv run --project ../.. ruff check .
+    uv run --project ../.. mypy
+    uv run --project ../.. pytest
+
+# Run every blocking gate.
+check: format-check lint typecheck test emoji commits variant-python

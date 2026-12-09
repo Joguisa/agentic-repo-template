@@ -1,0 +1,37 @@
+# Hooks run the tools pinned in uv.lock, so local hooks, the justfile, and CI share one version.
+default_install_hook_types: [pre-commit, commit-msg]
+default_stages: [pre-commit]
+
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-format
+        name: ruff format
+        entry: uv run --frozen ruff format --check
+        language: system
+        types_or: [python, pyi]
+
+      - id: ruff-check
+        name: ruff check
+        entry: uv run --frozen ruff check
+        language: system
+        types_or: [python, pyi]
+
+      - id: codespell
+        name: codespell
+        entry: uv run --frozen codespell
+        language: system
+        types: [text]
+        exclude: ^uv\.lock$
+
+      - id: no-emoji
+        name: no emoji
+        entry: uv run --frozen python scripts/check_no_emoji.py
+        language: system
+        types: [text]
+
+      - id: commit-msg
+        name: commit message conventions
+        entry: uv run --frozen python scripts/check_commit_msg.py
+        language: system
+        stages: [commit-msg]
