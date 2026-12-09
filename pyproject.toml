@@ -14,6 +14,7 @@ package = false
 line-length = 100
 target-version = "py312"
 extend-exclude = ["variants"]
+src = [".", "scripts", "tests"]
 
 [tool.ruff.lint]
 select = [
@@ -44,9 +45,11 @@ max-complexity = 10
 strict = true
 python_version = "3.12"
 files = ["scripts", "tests"]
+mypy_path = "scripts"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["scripts"]
 addopts = "-ra --strict-markers"
 
 [tool.codespell]

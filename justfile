@@ -26,5 +26,17 @@ lint:
     uv run codespell
     uv run ruff check --select C901 --exit-zero .
 
+# Type-check scripts and tests in strict mode.
+typecheck:
+    uv run mypy
+
+# Run the test suite.
+test:
+    uv run pytest
+
+# Validate every commit message between the base ref and HEAD.
+commits base="origin/main":
+    uv run python scripts/check_commit_msg.py --range {{base}}..HEAD
+
 # Run every blocking gate.
-check: format-check lint
+check: format-check lint typecheck test commits
