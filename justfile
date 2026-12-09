@@ -46,6 +46,10 @@ commits base="origin/main":
 test-changes base="origin/main" body="":
     uv run python scripts/check_test_changes.py --range {{base}}..HEAD {{ if body == "" { "" } else { "--body-file " + quote(body) } }}
 
+# Validate a pull request description file against the template.
+pr-body file:
+    uv run python scripts/check_pr_body.py {{quote(file)}}
+
 # Validate the current branch name; main and detached HEAD are skipped.
 branch:
     uv run python scripts/check_branch_name.py
