@@ -80,5 +80,12 @@ def test_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert "missing section '## Why'" in capsys.readouterr().err
 
 
+def test_template_has_every_required_section() -> None:
+    template = Path(__file__).resolve().parents[1] / ".github" / "pull_request_template.md"
+    errors = validate_pr_body(template.read_text(encoding="utf-8"))
+    assert not [error for error in errors if error.startswith("missing section")]
+    assert errors, "the unfilled template must not pass as a finished description"
+
+
 def test_cli_reports_unreadable_file(tmp_path: Path) -> None:
     assert main([str(tmp_path / "missing.md")]) == 1
