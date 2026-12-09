@@ -81,6 +81,7 @@
             "args": [
               "run",
               "--frozen",
+              "--quiet",
               "--project",
               "${CLAUDE_PROJECT_DIR}",
               "python",
