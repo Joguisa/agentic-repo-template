@@ -42,5 +42,13 @@ emoji:
 commits base="origin/main":
     uv run python scripts/check_commit_msg.py --range {{base}}..HEAD
 
+# Run the python variant's own gates with its configuration and the root toolchain.
+[working-directory: 'variants/python']
+variant-python:
+    uv run --project ../.. ruff format --check .
+    uv run --project ../.. ruff check .
+    uv run --project ../.. mypy
+    uv run --project ../.. pytest
+
 # Run every blocking gate.
-check: format-check lint typecheck test emoji commits
+check: format-check lint typecheck test emoji commits variant-python
