@@ -34,9 +34,13 @@ typecheck:
 test:
     uv run pytest
 
+# Fail if any tracked file contains emoji.
+emoji:
+    uv run python scripts/check_no_emoji.py
+
 # Validate every commit message between the base ref and HEAD.
 commits base="origin/main":
     uv run python scripts/check_commit_msg.py --range {{base}}..HEAD
 
 # Run every blocking gate.
-check: format-check lint typecheck test commits
+check: format-check lint typecheck test emoji commits
