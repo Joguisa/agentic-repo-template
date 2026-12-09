@@ -257,6 +257,7 @@ def test_commit_in_other_directory_uses_that_repository(repo: Path, tmp_path: Pa
         ("bash -c 'git push origin main'", "targets main"),
         ("powershell -Command \"git push origin main\"", "targets main"),
         ("git push origin $BRANCH", "computed by the shell"),
+        ("result=$(git push origin main)", "targets main"),
     ],
 )  # fmt: skip
 def test_protected_pushes_are_blocked(repo: Path, command: str, reason: str) -> None:
@@ -314,6 +315,8 @@ def test_owner_only_operations_are_blocked(repo: Path, command: str, reason: str
         "gh api repos/o/r/pulls/1/comments",
         "ls -la",
         "uv run just check",
+        "sha=$(git rev-parse HEAD) && echo $sha",
+        'out=$("/c/Program Files/Git/bin/bash.exe" -c "uv run python x.py < $FILE")',
     ],
 )
 def test_unrelated_commands_are_allowed(repo: Path, command: str) -> None:

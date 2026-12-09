@@ -86,12 +86,14 @@ def iter_commands(source: str, dialect: Dialect, depth: int = 0) -> Iterator[Sim
         yield SimpleCommand(opaque=source)
         return
     try:
-        commands = _LEXERS[dialect](source)
+        lexer = _LEXERS[dialect](source)
     except ParseError:
         yield SimpleCommand(opaque=source)
         return
-    for command in commands:
+    for command in lexer.commands:
         yield from _unwrap(command, dialect, depth)
+    for script in lexer.substitutions:
+        yield from iter_commands(script, dialect, depth + 1)
 
 
 class _Lexer:
@@ -106,6 +108,7 @@ class _Lexer:
         self.quoted = False
         self.redirect: str | None = None
         self.heredocs: list[tuple[SimpleCommand, str, bool, bool]] = []
+        self.substitutions: list[str] = []
 
     def peek(self, offset: int = 0) -> str:
         index = self.pos + offset
@@ -186,7 +189,7 @@ class _Lexer:
         self.heredocs = []
 
 
-def _lex_bash(source: str) -> list[SimpleCommand]:
+def _lex_bash(source: str) -> _Lexer:
     lexer = _Lexer(source)
     while lexer.pos < len(source):
         char = source[lexer.pos]
@@ -226,7 +229,7 @@ def _lex_bash(source: str) -> list[SimpleCommand]:
     lexer.end_command()
     if lexer.heredocs:
         raise ParseError("here-document without a body")
-    return lexer.commands
+    return lexer
 
 
 def _bash_backslash(lexer: _Lexer) -> None:
@@ -276,6 +279,7 @@ def _bash_dollar(lexer: _Lexer) -> None:
             lexer.pos = heredoc.end()
             return
         lexer.pos = lexer.skip_balanced(start + 1, "(", ")")
+        lexer.substitutions.append(lexer.src[start + 2 : lexer.pos - 1])
     elif following == "'":
         end = lexer.src.find("'", start + 2)
         if end < 0:
@@ -302,6 +306,7 @@ def _bash_backtick(lexer: _Lexer) -> None:
     end = lexer.src.find("`", lexer.pos + 1)
     if end < 0:
         raise ParseError("unterminated backtick")
+    lexer.substitutions.append(lexer.src[lexer.pos + 1 : end])
     lexer.add(lexer.src[lexer.pos : end + 1], literal=False)
     lexer.pos = end + 1
 
@@ -329,7 +334,7 @@ def _bash_redirect(lexer: _Lexer) -> None:
     lexer.pos = pos
 
 
-def _lex_powershell(source: str) -> list[SimpleCommand]:
+def _lex_powershell(source: str) -> _Lexer:
     lexer = _Lexer(source)
     while lexer.pos < len(source):
         char = source[lexer.pos]
@@ -376,7 +381,7 @@ def _lex_powershell(source: str) -> list[SimpleCommand]:
             lexer.add(char)
             lexer.pos += 1
     lexer.end_command()
-    return lexer.commands
+    return lexer
 
 
 def _ps_backtick(lexer: _Lexer) -> None:
@@ -459,6 +464,7 @@ def _ps_dollar(lexer: _Lexer) -> None:
     following = lexer.peek(1)
     if following == "(":
         lexer.pos = lexer.skip_balanced(start + 1, "(", ")")
+        lexer.substitutions.append(lexer.src[start + 2 : lexer.pos - 1])
     elif following == "{":
         end = lexer.src.find("}", start)
         if end < 0:
@@ -488,7 +494,7 @@ def _ps_redirect(lexer: _Lexer) -> None:
     lexer.redirect = "discard"
 
 
-def _lex_cmd(source: str) -> list[SimpleCommand]:
+def _lex_cmd(source: str) -> _Lexer:
     lexer = _Lexer(source)
     while lexer.pos < len(source):
         char = source[lexer.pos]
@@ -530,10 +536,10 @@ def _lex_cmd(source: str) -> list[SimpleCommand]:
             lexer.add(char)
             lexer.pos += 1
     lexer.end_command()
-    return lexer.commands
+    return lexer
 
 
-_LEXERS: dict[Dialect, Callable[[str], list[SimpleCommand]]] = {
+_LEXERS: dict[Dialect, Callable[[str], _Lexer]] = {
     "bash": _lex_bash,
     "powershell": _lex_powershell,
     "cmd": _lex_cmd,
@@ -581,12 +587,14 @@ def _unwrap(command: SimpleCommand, dialect: Dialect, depth: int) -> Iterator[Si
 def _strip_prefixes(
     words: list[Word], env: list[str], dialect: Dialect
 ) -> tuple[list[Word], list[str]]:
-    while words and words[0].literal:
+    while words:
         first = words[0].text
         name = program_name(words[0])
         if dialect == "bash" and ASSIGNMENT.match(first):
             env.append(first)
             words = words[1:]
+        elif not words[0].literal:
+            break
         elif (dialect == "bash" and first in BASH_KEYWORDS) or first in ("&", "."):
             words = words[1:]
         elif name in PREFIX_VALUE_OPTIONS and dialect != "cmd":

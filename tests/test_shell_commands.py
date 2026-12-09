@@ -26,7 +26,7 @@ def texts(source: str, dialect: Dialect = "bash") -> list[list[str]]:
 
 
 def literal_flags(source: str, dialect: Dialect = "bash") -> list[bool]:
-    return [word.literal for command in commands(source, dialect) for word in command.words]
+    return [word.literal for word in commands(source, dialect)[0].words]
 
 
 @pytest.mark.parametrize(
@@ -73,6 +73,19 @@ def test_bash_heredoc_feeds_stdin() -> None:
     assert [word.text for word in parsed[0].words] == ["git", "commit", "-F", "-"]
     assert parsed[0].stdin == Word("feat: add x\n\nCo-Authored-By: a <b>\n")
     assert texts(source)[1] == ["echo", "done"]
+
+
+@pytest.mark.parametrize(
+    ("source", "dialect"),
+    [
+        ("sha=$(git push origin main)", "bash"),
+        ('echo "result: $(git push origin main)"', "bash"),
+        ("echo `git push origin main`", "bash"),
+        ("$out = $(git push origin main)", "powershell"),
+    ],
+)  # fmt: skip
+def test_command_substitutions_are_parsed(source: str, dialect: Dialect) -> None:
+    assert ["git", "push", "origin", "main"] in texts(source, dialect)
 
 
 def test_bash_environment_prefixes_are_recorded() -> None:
