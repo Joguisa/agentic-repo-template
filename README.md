@@ -8,8 +8,8 @@ development with AI coding agents.
 
 | Milestone | Scope | State |
 |---|---|---|
-| T0 | Base repository, Python variant, `justfile`, pre-commit, commit message and emoji checks | In review |
-| T1 | Agent guardrails: Claude Code settings and hooks, protected tests, PR template | Planned |
+| T0 | Base repository, Python variant, `justfile`, pre-commit, commit message and emoji checks | Done |
+| T1 | Agent guardrails: Claude Code settings and hooks, protected tests, PR template | In progress |
 | T2 | GitHub Actions CI, CodeQL, Dependabot, gitleaks, diff coverage, repository setup script | Planned |
 | T3 | .NET variant and equivalent gates | Planned |
 | T4 | Azure Pipelines, CI mapping, OIDC deploy module | Planned |
@@ -67,9 +67,8 @@ repository. The generated repository still contains the template itself and the 
 directory; the only variant available is Python, in `variants/python/`.
 
 The `scripts/bootstrap` script that copies the chosen variant to the repository root and removes
-the other one is not implemented yet. The specification does not assign it to a single
-milestone: it needs the .NET variant (T3) to have a choice to make, and the three-step creation
-flow is the acceptance criterion of T5.
+the other one is planned for T3, when a second variant exists to choose from. Creating a project
+in three steps is the acceptance criterion of T5.
 
 ## Repository layout
 
