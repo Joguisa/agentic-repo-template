@@ -14,7 +14,7 @@ package = false
 line-length = 100
 target-version = "py312"
 extend-exclude = ["variants"]
-src = [".", "scripts", "tests"]
+src = [".", "scripts", "tests", ".claude/hooks"]
 
 [tool.ruff.lint]
 select = [
@@ -37,6 +37,7 @@ convention = "google"
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["D"]
 "scripts/**" = ["T20"]  # command-line entry points report to stdout and stderr
+".claude/hooks/**" = ["T20"]  # the hook reports its decision on stderr
 
 [tool.ruff.lint.mccabe]
 max-complexity = 10
@@ -44,12 +45,12 @@ max-complexity = 10
 [tool.mypy]
 strict = true
 python_version = "3.12"
-files = ["scripts", "tests"]
-mypy_path = "scripts"
+files = ["scripts", "tests", ".claude/hooks"]
+mypy_path = ["scripts", ".claude/hooks"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["scripts"]
+pythonpath = ["scripts", ".claude/hooks"]
 addopts = "-ra --strict-markers"
 
 [tool.codespell]
