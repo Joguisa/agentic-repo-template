@@ -59,6 +59,14 @@ skip = "./.git,./.venv,./.mypy_cache,./.ruff_cache,./.pytest_cache,./.hypothesis
 # Explicit exception list (glob patterns) for files that must contain emoji, such as test data.
 exclude = []
 
+[tool.check-test-changes]
+# Glob patterns (fnmatch, '*' crosses directories) for files protected as existing tests.
+patterns = [
+    "tests/*", "*/tests/*",
+    "test_*.py", "*/test_*.py", "*_test.py",
+    "conftest.py", "*/conftest.py",
+]
+
 [dependency-groups]
 dev = [
     "codespell>=2.4.3",
