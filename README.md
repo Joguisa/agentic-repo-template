@@ -8,10 +8,10 @@ development with AI coding agents.
 
 | Milestone | Scope | State |
 |---|---|---|
-| T0 | Base repository, `python` variant, `justfile`, pre-commit, commit message and emoji checks | In review |
+| T0 | Base repository, Python variant, `justfile`, pre-commit, commit message and emoji checks | In review |
 | T1 | Agent guardrails: Claude Code settings and hooks, protected tests, PR template | Planned |
 | T2 | GitHub Actions CI, CodeQL, Dependabot, gitleaks, diff coverage, repository setup script | Planned |
-| T3 | `dotnet` variant and equivalent gates | Planned |
+| T3 | .NET variant and equivalent gates | Planned |
 | T4 | Azure Pipelines, CI mapping, OIDC deploy module | Planned |
 | T5 | Engineering levels, architecture rules, comment heuristics, optional modules, v0.1.0 | Planned |
 
@@ -19,12 +19,15 @@ development with AI coding agents.
 
 - **Commit messages** (`scripts/check_commit_msg.py`): Conventional Commits with the types
   `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `ci`, `build`, `perf`; strict ASCII;
-  header up to 72 characters with a lowercase, imperative description and no trailing period;
-  body lines up to 100 characters; no `Co-Authored-By`, "Generated with", or other attribution
-  trailers. Runs as a `commit-msg` hook, over a revision range, or on a pull request title.
+  header up to 72 characters with a lowercase description, no trailing period, and no common
+  non-imperative first word (a denylist such as "added" or "fixes"); body lines up to 100
+  characters; no `Co-Authored-By`, "Generated with", or other attribution trailers. Runs as a
+  `commit-msg` hook, over a revision range, or on a pull request title.
   The hook ignores `#` comment lines and the scissors section because git may strip them after
   the hook runs; range mode (`uv run just commits`, part of `check`) validates the stored
   message verbatim, so nothing hidden there reaches a pull request unnoticed.
+- **Style note**: descriptions use the imperative mood ("add runner", not "added runner"). The
+  check cannot verify grammar, so beyond the denylist this is a convention left to review.
 - **No emojis** (`scripts/check_no_emoji.py`): every tracked text file is scanned. Files that
   must contain emoji are listed in `[tool.check-no-emoji]` in `pyproject.toml`.
 - **Code style**: `ruff` format and lint (including commented-out code, `print`, TODO format,
@@ -53,6 +56,17 @@ uv run just setup       # install the pre-commit and commit-msg git hooks
 uv run just check       # run every blocking gate
 uv run just             # list all recipes
 ```
+
+## Creating a project from this template
+
+Today, use GitHub's "Use this template" button and follow "Getting started" in the new
+repository. The generated repository still contains the template itself and the `variants/`
+directory; the only variant available is Python, in `variants/python/`.
+
+The `scripts/bootstrap` script that copies the chosen variant to the repository root and removes
+the other one is not implemented yet. The specification does not assign it to a single
+milestone: it needs the .NET variant (T3) to have a choice to make, and the three-step creation
+flow is the acceptance criterion of T5.
 
 ## Repository layout
 
