@@ -42,6 +42,10 @@ emoji:
 commits base="origin/main":
     uv run python scripts/check_commit_msg.py --range {{base}}..HEAD
 
+# Validate the current branch name; main and detached HEAD are skipped.
+branch:
+    uv run python scripts/check_branch_name.py
+
 # Run the python variant's own gates with its configuration and the root toolchain.
 [working-directory: 'variants/python']
 variant-python:
@@ -51,4 +55,4 @@ variant-python:
     uv run --project ../.. pytest
 
 # Run every blocking gate.
-check: format-check lint typecheck test emoji commits variant-python
+check: format-check lint typecheck test emoji commits branch variant-python
