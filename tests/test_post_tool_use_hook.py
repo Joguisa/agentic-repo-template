@@ -16,7 +16,14 @@ from post_tool_use import dotnet_root, edited_file, formatter_command
 
 ROOT = Path(__file__).resolve().parents[1]
 HOOK = ROOT / ".claude" / "hooks" / "post_tool_use.py"
-GLOBAL_JSON = ROOT / "variants" / "dotnet" / "global.json"
+# The .NET code sits in variants/dotnet in the template and at the root of a generated .NET
+# project; a generated Python project has none, and may run on a machine without the SDK.
+DOTNET_DIR = next(
+    (path for path in (ROOT, ROOT / "variants" / "dotnet") if (path / "global.json").is_file()),
+    None,
+)
+needs_dotnet = pytest.mark.skipif(DOTNET_DIR is None, reason="this project has no .NET code")
+ANY_GLOBAL_JSON = '{"sdk": {"version": "10.0.400", "rollForward": "latestPatch"}}\n'
 
 UNFORMATTED_PYTHON = "def f( x ):\n  return x\n"
 FORMATTED_PYTHON = "def f(x):\n    return x\n"
@@ -86,8 +93,10 @@ def test_file_outside_the_project_is_untouched(tmp_path: Path) -> None:
     assert source.read_text(encoding="utf-8") == UNFORMATTED_PYTHON
 
 
+@needs_dotnet
 def test_csharp_file_is_formatted_with_the_sdk_of_global_json(tmp_path: Path) -> None:
-    shutil.copy(GLOBAL_JSON, tmp_path / "global.json")
+    assert DOTNET_DIR is not None
+    shutil.copy(DOTNET_DIR / "global.json", tmp_path / "global.json")
     source = write(tmp_path / "src" / "C.cs", UNFORMATTED_CSHARP)
     result = run_hook(event(source, "Edit"), tmp_path)
     assert result.returncode == 0
@@ -109,7 +118,7 @@ def test_formatter_failure_is_reported_without_blocking(tmp_path: Path) -> None:
 def test_missing_formatter_is_reported_without_blocking(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    shutil.copy(GLOBAL_JSON, tmp_path / "global.json")
+    write(tmp_path / "global.json", ANY_GLOBAL_JSON)
     source = write(tmp_path / "C.cs", UNFORMATTED_CSHARP)
     monkeypatch.setenv("PATH", str(tmp_path / "empty"))
     result = run_hook(event(source), tmp_path)
@@ -153,17 +162,19 @@ def test_csharp_without_global_json_or_solution_is_ignored(tmp_path: Path) -> No
 
 def test_dotnet_root_stops_at_the_project_directory(tmp_path: Path) -> None:
     project = tmp_path / "project"
-    shutil.copy(GLOBAL_JSON, tmp_path / "global.json")
+    write(tmp_path / "global.json", ANY_GLOBAL_JSON)
     source = write(project / "src" / "C.cs", UNFORMATTED_CSHARP)
     assert dotnet_root(source, project) is None
     write(project / "App.slnx", "<Solution />\n")
     assert dotnet_root(source, project) == project
 
 
-def test_template_variant_files_use_the_variant_directory() -> None:
-    source = ROOT / "variants" / "dotnet" / "src" / "App" / "Domain" / "Slug.cs"
+@needs_dotnet
+def test_project_csharp_files_use_the_directory_of_global_json() -> None:
+    assert DOTNET_DIR is not None
+    source = DOTNET_DIR / "src" / "App" / "Domain" / "Slug.cs"
     plan = formatter_command(source, ROOT)
     assert plan is not None
     command, cwd = plan
-    assert cwd == ROOT / "variants" / "dotnet"
+    assert cwd == DOTNET_DIR
     assert command[-2:] == ["--include", "src/App/Domain/Slug.cs"]
