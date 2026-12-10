@@ -51,7 +51,9 @@ mypy_path = ["scripts", ".claude/hooks"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["scripts", ".claude/hooks"]
-addopts = "-ra --strict-markers"
+# The generated-project tests run their own `check` and take minutes; `just generated` runs them.
+addopts = "-ra --strict-markers -m 'not generated'"
+markers = ["generated: bootstraps a variant and runs the generated project's check"]
 
 [tool.coverage.run]
 source = ["scripts", ".claude/hooks"]
