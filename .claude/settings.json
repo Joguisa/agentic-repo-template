@@ -5,9 +5,20 @@
     "pr": "",
     "sessionUrl": false
   },
+  "disableAllHooks": false,
   "permissions": {
     "disableBypassPermissionsMode": "disable",
+    "ask": [
+      "Edit(/.claude/settings.json)",
+      "Edit(/.claude/settings.local.json)",
+      "Edit(/.claude/hooks/**)",
+      "Edit(/.git/**)",
+      "Edit(/scripts/check_*.py)"
+    ],
     "deny": [
+      "Read(.env)",
+      "Read(.env.*)",
+      "Read(!.env.example)",
       "Bash(git push * main)",
       "Bash(git push * main *)",
       "Bash(git push *:main)",
@@ -86,6 +97,28 @@
               "${CLAUDE_PROJECT_DIR}",
               "python",
               "${CLAUDE_PROJECT_DIR}/.claude/hooks/pre_tool_use.py"
+            ],
+            "timeout": 60,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "ConfigChange": [
+      {
+        "matcher": "project_settings|local_settings",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv",
+            "args": [
+              "run",
+              "--frozen",
+              "--quiet",
+              "--project",
+              "${CLAUDE_PROJECT_DIR}",
+              "python",
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/config_change.py"
             ],
             "timeout": 60,
             "onFailure": "block"
