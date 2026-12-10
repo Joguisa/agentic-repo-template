@@ -66,6 +66,10 @@ claude-version *flags:
 doctor:
     uv run python scripts/check_claude_version.py --require
 
+# Apply repository settings and protection of main with the owner credential; try --dry-run first.
+setup-repo *flags:
+    uv run python scripts/setup_repo.py {{flags}}
+
 # Run the python variant's own gates with its configuration and the root toolchain.
 [working-directory: 'variants/python']
 variant-python:

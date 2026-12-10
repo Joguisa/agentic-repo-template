@@ -50,7 +50,8 @@ development with AI coding agents.
   changes, so a pull request cannot weaken them to pass; the full `uv run just check` runs on the
   pull request, with diff coverage reported (informational); gitleaks scans the full history.
   CodeQL runs once the repository is public; Dependabot updates uv and Actions weekly.
-  Branch protection, which makes a red check block the merge, is not active yet.
+  `uv run just setup-repo` (owner only, ADR 0007) protects `main` so that a red check blocks
+  the merge, and enables Dependabot alerts and secret scanning.
 
 Examples of rejected commits (output captured from the hook):
 
@@ -89,6 +90,7 @@ uv sync                 # create the environment with the pinned tools
 uv run just setup       # install the pre-commit and commit-msg git hooks
 uv run just check       # run every blocking gate
 uv run just doctor      # verify the Claude Code version the guardrails need
+uv run just setup-repo --dry-run  # owner: show the repository settings and protection to apply
 uv run just             # list all recipes
 ```
 
@@ -125,6 +127,7 @@ docs/SECURITY.md    security model and limits of the local guardrails
 - [ADR 0004: protect the guardrail configuration during a session](docs/adr/0004-protect-guardrail-configuration.md)
 - [ADR 0005: enforce `just check` in CI, not with a Stop hook](docs/adr/0005-no-stop-hook-for-check.md)
 - [ADR 0006: CI judges pull requests with the base branch's checkers](docs/adr/0006-ci-trusts-base-branch-checkers.md)
+- [ADR 0007: owner-run, idempotent repository setup script](docs/adr/0007-repository-setup-script.md)
 - [Security model](docs/SECURITY.md)
 
 ## License
