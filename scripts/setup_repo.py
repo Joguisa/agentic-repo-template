@@ -17,7 +17,14 @@ from typing import Any, Protocol
 
 DEFAULT_BRANCH = "main"
 GITHUB_ACTIONS_APP_ID = 15368
-REQUIRED_CHECKS = ("pr-gates", "check", "gitleaks", "codeql (python)", "codeql (actions)")
+REQUIRED_CHECKS = (
+    "pr-gates",
+    "check",
+    "gitleaks",
+    "actionlint",
+    "codeql (python)",
+    "codeql (actions)",
+)
 MERGE_SETTINGS: dict[str, Any] = {
     "allow_squash_merge": True,
     "allow_merge_commit": False,
