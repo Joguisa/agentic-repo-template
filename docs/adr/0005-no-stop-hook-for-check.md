@@ -41,6 +41,8 @@ existing tests changed (ADR 0003), which the hook would have no reliable way to 
 
 - A local session can end with `check` failing; the pull request then fails CI and cannot be
   merged. The cost is a later feedback loop, not a broken `main`.
-- The decision depends on the CI workflow and branch protection in T2. Until both are active, a
-  failing `check` is caught only by review.
+- The decision depends on the CI workflow and branch protection. The CI workflow is active
+  (`.github/workflows/ci.yml`, ADR 0006): a failing `check` turns the pull request red. Branch
+  protection, which makes a red check block the merge, is the second part of T2; until it is
+  active, the owner must not merge a red pull request.
 - Revisit in T5, or earlier if sessions often end with a failing `check`.
