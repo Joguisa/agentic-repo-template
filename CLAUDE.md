@@ -59,6 +59,8 @@ These rules are enforced, not only documented. Details and known gaps are in
   It reuses the checkers in `scripts/`.
 - Ask rules make edits to `.claude/settings*.json`, `.claude/hooks/**`, `.git/**`, and
   `scripts/check_*.py` prompt the owner in every interactive mode (ADR 0004).
+- `.claude/hooks/post_tool_use.py` formats every file an Edit or Write call changes (ruff,
+  `dotnet format whitespace`). It never blocks; files changed through the shell are not formatted.
 - `.claude/hooks/config_change.py` blocks reloads of project and local settings during a
   session. The block is silent; restart Claude Code to apply a settings change.
 - `.env` and `.env.*` are denied to the file tools; `.env.example` stays readable.
