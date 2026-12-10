@@ -48,9 +48,10 @@ development with AI coding agents.
 - **CI** (`.github/workflows/ci.yml`, ADR 0006): on every pull request, the checkers from the
   base branch validate the title, description, branch name, commit messages, emoji, and test
   changes, so a pull request cannot weaken them to pass; the full `uv run just check` runs on the
-  pull request, with diff coverage reported (informational); gitleaks scans the full history.
+  pull request, with diff coverage reported (informational); gitleaks scans the full history;
+  actionlint, from the release binary pinned by checksum, lints the workflows (ADR 0008).
   CodeQL scans Python and the workflows; Dependabot updates uv and Actions weekly.
-- **Protected `main`** (`uv run just setup-repo`, owner only, ADR 0007): the five CI checks are
+- **Protected `main`** (`uv run just setup-repo`, owner only, ADR 0007): the six CI checks are
   required, so a red pull request cannot be merged, by the owner either; squash-only merges,
   linear history, no force push or deletion; Dependabot alerts, secret scanning, and push
   protection are enabled. Pull requests #6 and #7 show a blocked pull request and a weakened
@@ -131,6 +132,7 @@ docs/SECURITY.md    security model and limits of the local guardrails
 - [ADR 0005: enforce `just check` in CI, not with a Stop hook](docs/adr/0005-no-stop-hook-for-check.md)
 - [ADR 0006: CI judges pull requests with the base branch's checkers](docs/adr/0006-ci-trusts-base-branch-checkers.md)
 - [ADR 0007: owner-run, idempotent repository setup script](docs/adr/0007-repository-setup-script.md)
+- [ADR 0008: actionlint from the release binary, pinned by checksum](docs/adr/0008-actionlint-from-the-release-binary.md)
 - [Security model](docs/SECURITY.md)
 
 ## License

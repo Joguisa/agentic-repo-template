@@ -40,8 +40,9 @@ is in [SECURITY.md](SECURITY.md).
 | CI, `pr-gates` job | PR title and body, branch name, commit messages, emoji, test changes, all checked by the base branch's checkers (ADR 0006) | Yes (red check) | T2 |
 | CI, `check` job | The pull request's own `uv run just check` with its body, including diff coverage (informational) | Yes (red check) | T2 |
 | CI, `gitleaks` job and pre-commit hook | Secrets in every commit of every branch, and in staged changes | Yes | T2 |
+| CI, `actionlint` job | Workflow syntax, expressions, and `run:` scripts (with shellcheck), using a release binary pinned by checksum (ADR 0008) | Yes | T2 follow-up |
 | CodeQL, Dependabot | Code scanning (public repositories only) and weekly dependency updates for uv and Actions | Alerts | T2 |
-| Branch protection (`uv run just setup-repo`, owner only) | Required checks `pr-gates`, `check`, `gitleaks`, `codeql (python)`, `codeql (actions)`; up-to-date branches, linear history, no force push or deletion, admins included (ADR 0007) | Yes | T2 |
+| Branch protection (`uv run just setup-repo`, owner only) | Required checks `pr-gates`, `check`, `gitleaks`, `actionlint`, `codeql (python)`, `codeql (actions)`; up-to-date branches, linear history, no force push or deletion, admins included (ADR 0007) | Yes | T2 |
 | Fine-grained agent token | The agent cannot change settings or protection, and the owner reviews as a distinct identity | Planned | T5 |
 
 ### Tested behavior

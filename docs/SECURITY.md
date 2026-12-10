@@ -23,7 +23,7 @@ Active:
 Applied by the owner with `uv run just setup-repo` (ADR 0007), after a `--dry-run`, and active
 since 2026-12-10:
 
-- Branch protection on `main`: the five CI checks are required and bound to the GitHub Actions
+- Branch protection on `main`: the six CI checks are required and bound to the GitHub Actions
   app, branches must be up to date, history is linear, force pushes and deletion are blocked,
   and the rules apply to admins too. GitHub offers branch protection for private repositories
   of personal accounts only on paid plans; this repository is public.

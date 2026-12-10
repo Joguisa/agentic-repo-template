@@ -30,7 +30,8 @@ available on private repositories, so classic branch protection is used.
    scanning is the CodeQL workflow (advanced setup); the script warns if GitHub's default setup
    is enabled, because the two conflict.
 5. Protection of `main`:
-   - Required checks `pr-gates`, `check`, `gitleaks`, `codeql (python)`, and `codeql (actions)`,
+   - Required checks `pr-gates`, `check`, `gitleaks`, `actionlint` (added by ADR 0008),
+     `codeql (python)`, and `codeql (actions)`,
      each bound to the GitHub Actions app (id 15368), so a commit status with the same name from
      another source does not satisfy it. `tests/test_setup_repo.py` fails if these names stop
      matching the workflow jobs.
