@@ -42,6 +42,18 @@ emoji:
 commits base="origin/main":
     uv run python scripts/check_commit_msg.py --range {{base}}..HEAD
 
+# Fail if existing tests changed since the base unless the PR body file justifies it.
+test-changes base="origin/main" body="":
+    uv run python scripts/check_test_changes.py --range {{base}}..HEAD {{ if body == "" { "" } else { "--body-file " + quote(body) } }}
+
+# Validate a pull request description file against the template.
+pr-body file:
+    uv run python scripts/check_pr_body.py {{quote(file)}}
+
+# Validate the current branch name; main and detached HEAD are skipped.
+branch:
+    uv run python scripts/check_branch_name.py
+
 # Run the python variant's own gates with its configuration and the root toolchain.
 [working-directory: 'variants/python']
 variant-python:
@@ -50,5 +62,5 @@ variant-python:
     uv run --project ../.. mypy
     uv run --project ../.. pytest
 
-# Run every blocking gate.
-check: format-check lint typecheck test emoji commits variant-python
+# Run every blocking gate; pass the PR body file when existing tests changed.
+check body="": format-check lint typecheck test emoji commits branch (test-changes "origin/main" body) variant-python

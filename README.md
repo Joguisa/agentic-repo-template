@@ -8,8 +8,8 @@ development with AI coding agents.
 
 | Milestone | Scope | State |
 |---|---|---|
-| T0 | Base repository, Python variant, `justfile`, pre-commit, commit message and emoji checks | In review |
-| T1 | Agent guardrails: Claude Code settings and hooks, protected tests, PR template | Planned |
+| T0 | Base repository, Python variant, `justfile`, pre-commit, commit message and emoji checks | Done |
+| T1 | Agent guardrails: Claude Code settings and hooks, protected tests, PR template | In review |
 | T2 | GitHub Actions CI, CodeQL, Dependabot, gitleaks, diff coverage, repository setup script | Planned |
 | T3 | .NET variant and equivalent gates | Planned |
 | T4 | Azure Pipelines, CI mapping, OIDC deploy module | Planned |
@@ -29,6 +29,17 @@ development with AI coding agents.
   must contain emoji are listed in `[tool.check-no-emoji]` in `pyproject.toml`.
 - **Code style**: `ruff` format and lint (including commented-out code, `print`, TODO format,
   and public-API docstrings), `mypy --strict`, and `codespell`.
+- **Branch names** (`scripts/check_branch_name.py`): `type/short-kebab-description` with the
+  commit types; part of `check` on feature branches.
+- **Protected tests** (`scripts/check_test_changes.py`): existing test files modified or deleted
+  since `origin/main` fail `check` unless the pull request body file passed to it has a real
+  `Test changes` justification (`uv run just check <body-file>`). CI enforcement arrives in T2.
+- **Pull request descriptions** (`scripts/check_pr_body.py`, `.github/pull_request_template.md`):
+  required sections, no emoji or attribution, and a Squash message of at most 5 ASCII lines.
+- **Agent guardrails** (`.claude/`): Claude Code attribution is off; deny rules block pushes to
+  `main`, force pushes, `--no-verify`, tags, releases, and owner-only `gh` commands for both the
+  Bash and the PowerShell tool; a PreToolUse hook validates every `git commit`, `git push`, and
+  `gh pr create` before it runs. See [docs/AGENT_WORKFLOW.md](docs/AGENT_WORKFLOW.md).
 
 Examples of rejected commits (output captured from the hook):
 
@@ -40,6 +51,15 @@ commit message: line 3: attribution trailers and tool credits are not allowed
 $ git commit -m "feature: add runner"
 commit message conventions...............................................Failed
 commit message: unknown type 'feature'; allowed: feat, fix, refactor, test, docs, chore, ci, build, perf
+```
+
+The same commit attempted by an agent never reaches git (output captured from Claude Code):
+
+```text
+PreToolUse:Bash hook error: [uv run ... .claude/hooks/pre_tool_use.py]: Blocked by the
+repository guardrails (.claude/hooks/pre_tool_use.py):
+- git commit: commit message: line 3: attribution trailers and tool credits are not allowed
+See CLAUDE.md, section 'Guardrails', for how to proceed.
 ```
 
 ## Style conventions
@@ -67,18 +87,19 @@ repository. The generated repository still contains the template itself and the 
 directory; the only variant available is Python, in `variants/python/`.
 
 The `scripts/bootstrap` script that copies the chosen variant to the repository root and removes
-the other one is not implemented yet. The specification does not assign it to a single
-milestone: it needs the .NET variant (T3) to have a choice to make, and the three-step creation
-flow is the acceptance criterion of T5.
+the other one is planned for T3, when a second variant exists to choose from. Creating a project
+in three steps is the acceptance criterion of T5.
 
 ## Repository layout
 
 ```text
 scripts/            gate scripts (standard library only)
-tests/              tests for the scripts, including real commits through the hook
+.claude/            Claude Code settings and the PreToolUse hook
+.github/            pull request template
+tests/              tests for the scripts and the hook, including real commits
 variants/python/    skeleton and configuration for generated Python projects
 docs/adr/           architecture decision records
-docs/AGENT_WORKFLOW.md  how work is split across sessions and models
+docs/AGENT_WORKFLOW.md  sessions, models, and guardrail layers
 ```
 
 ## Documentation
@@ -86,6 +107,8 @@ docs/AGENT_WORKFLOW.md  how work is split across sessions and models
 - [Agent rules](CLAUDE.md)
 - [Agent workflow](docs/AGENT_WORKFLOW.md)
 - [ADR 0001: task logic in a justfile and Python scripts](docs/adr/0001-task-logic-in-just-and-python-scripts.md)
+- [ADR 0002: one parsing PreToolUse hook for git and gh](docs/adr/0002-claude-code-hook-design.md)
+- [ADR 0003: existing tests change only with a justification](docs/adr/0003-tests-as-contract.md)
 
 ## License
 
