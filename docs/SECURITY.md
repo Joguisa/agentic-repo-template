@@ -17,7 +17,8 @@ Active:
   from the base branch against the pull request as data, so weakening a checker in the same pull
   request does not help (ADR 0006). The `check` job runs `uv run just check` (ADR 0005). The
   `gitleaks` job scans every commit of every branch with a configuration the pull request
-  cannot change.
+  cannot change. Dependabot pull requests skip only the branch name and description checks,
+  keyed on the pull request author `dependabot[bot]` (ADR 0006).
 
 Planned for the second part of T2, and not active yet:
 

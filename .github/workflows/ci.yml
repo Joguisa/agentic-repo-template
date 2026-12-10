@@ -68,12 +68,15 @@ jobs:
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: python -E -s "$CHECKS/check_commit_msg.py" --title "$PR_TITLE"
 
+      # Dependabot cannot follow the branch and description conventions. The exemption keys on the
+      # pull request author, which only the Dependabot app can be, never on the account that
+      # triggered the run (ADR 0006).
       - name: Pull request description
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && github.event.pull_request.user.login != 'dependabot[bot]' }}
         run: python -E -s "$CHECKS/check_pr_body.py" "$BODY_FILE"
 
       - name: Branch name
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && github.event.pull_request.user.login != 'dependabot[bot]' }}
         env:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: python -E -s "$CHECKS/check_branch_name.py" "$HEAD_REF"

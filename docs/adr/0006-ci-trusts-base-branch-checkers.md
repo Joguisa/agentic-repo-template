@@ -36,6 +36,15 @@ to a personal account.
    protection can require code owner review; `setup_repo.sh` (T2, second part) offers it behind
    `--require-code-owner-review`, off by default, because with a single owner it would block the
    owner's own merges.
+6. Pull requests opened by Dependabot skip two `pr-gates` steps, the branch name and the
+   description, because Dependabot names branches `dependabot/...` and writes its own
+   description, and neither can be configured. The condition is
+   `github.event.pull_request.user.login != 'dependabot[bot]'`: the pull request author, which
+   only the Dependabot app can be. It never uses `github.actor`, which is the account that
+   triggered the run, so a person re-running a job does not change the outcome. The title
+   (`build(deps):` and `ci(deps):` prefixes in `.github/dependabot.yml`), commit messages,
+   emoji, test changes, `just check`, and gitleaks still apply. `tests/test_workflows.py` pins
+   the condition, the two exempt steps, and the absence of `github.actor`.
 
 ## Alternatives
 
@@ -45,6 +54,9 @@ to a personal account.
 - **A guard job that fails when a pull request touches `.github/workflows/`.** The pull request
   can delete the guard in the same change, so it adds friction without a boundary.
 - **Organization required workflows.** Not available to a personal account.
+- **No Dependabot exemption.** Dependabot pull requests could never pass, and once the checks
+  are required they could not be merged.
+- **Dependabot alerts only.** Keeps the gates uniform but gives up automatic version updates.
 
 ## Consequences
 
@@ -55,5 +67,6 @@ to a personal account.
   identity (a fine-grained token), so that the owner is a reviewer distinct from the author.
 - A change to a checker cannot be validated by `pr-gates` in the same pull request; its own tests
   in the `check` job cover it.
-- Dependabot pull requests come from `dependabot/...` branches with generated descriptions and
-  fail `pr-gates`; how they are handled is decided separately and recorded in SECURITY.md.
+- Dependabot pull requests pass `pr-gates` without the branch and description conventions. A
+  person cannot open a pull request as `dependabot[bot]`, so the exemption does not extend to
+  other authors.
