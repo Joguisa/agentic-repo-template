@@ -51,7 +51,9 @@ mypy_path = ["scripts", ".claude/hooks"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["scripts", ".claude/hooks"]
-addopts = "-ra --strict-markers"
+# The generated-project tests run their own `check` and take minutes; `just generated` runs them.
+addopts = "-ra --strict-markers -m 'not generated'"
+markers = ["generated: bootstraps a variant and runs the generated project's check"]
 
 [tool.coverage.run]
 source = ["scripts", ".claude/hooks"]
@@ -76,6 +78,8 @@ patterns = [
     "tests/*", "*/tests/*",
     "test_*.py", "*/test_*.py", "*_test.py",
     "conftest.py", "*/conftest.py",
+    # Generated from versions declared elsewhere, so a lock file cannot weaken a test (ADR 0011).
+    "!packages.lock.json", "!*/packages.lock.json",
 ]
 
 [dependency-groups]

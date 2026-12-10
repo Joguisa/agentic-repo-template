@@ -11,7 +11,7 @@ development with AI coding agents.
 | T0 | Base repository, Python variant, `justfile`, pre-commit, commit message and emoji checks | Done |
 | T1 | Agent guardrails: Claude Code settings and hooks, protected tests, PR template | Done |
 | T2 | GitHub Actions CI, CodeQL, Dependabot, gitleaks, diff coverage, repository setup script, guardrail gap fixes | Done |
-| T3 | .NET variant and equivalent gates, bootstrap script, formatter hook | In progress: .NET variant and gates done |
+| T3 | .NET variant and equivalent gates, bootstrap script, formatter hook | Done |
 | T4 | Azure Pipelines, CI mapping, OIDC deploy module | Planned |
 | T5 | Engineering levels, architecture rules, comment heuristics, optional modules, v0.1.0 | Planned |
 
@@ -32,18 +32,22 @@ development with AI coding agents.
 - **.NET variant** (`variants/dotnet/`, ADR 0009): `dotnet format`, a build where analyzer
   warnings are errors (nullable, recommended analyzers, code style, public API docs), xUnit tests
   with NetArchTest architecture rules, NuGet audit and a vulnerable package check, locked package
-  versions, and coverlet coverage of the changed lines (informational). Runs in `check`.
+  versions restored with `--locked-mode`, and coverlet coverage of the changed lines
+  (informational). Runs in `check`.
 - **Branch names** (`scripts/check_branch_name.py`): `type/short-kebab-description` with the
   commit types; part of `check` on feature branches.
 - **Protected tests** (`scripts/check_test_changes.py`): existing test files modified or deleted
   since `origin/main` fail `check` unless the pull request body file passed to it has a real
-  `Test changes` justification (`uv run just check <body-file>`), locally and in CI.
+  `Test changes` justification (`uv run just check <body-file>`), locally and in CI. NuGet lock
+  files are exempt, and package versions live in `Directory.Packages.props`, so dependency
+  updates never touch a protected file (ADR 0011).
 - **Pull request descriptions** (`scripts/check_pr_body.py`, `.github/pull_request_template.md`):
   required sections, no emoji or attribution, and a Squash message of at most 5 ASCII lines.
 - **Agent guardrails** (`.claude/`): Claude Code attribution is off; deny rules block pushes to
   `main`, force pushes, `--no-verify`, tags, releases, and owner-only `gh` commands for both the
   Bash and the PowerShell tool; a PreToolUse hook validates every `git commit`, `git push`, and
-  `gh pr create` before it runs. See [docs/AGENT_WORKFLOW.md](docs/AGENT_WORKFLOW.md).
+  `gh pr create` before it runs; a PostToolUse hook formats each Python or C# file that an edit
+  changed and never blocks (ADR 0012). See [docs/AGENT_WORKFLOW.md](docs/AGENT_WORKFLOW.md).
 - **Guardrail configuration** (ADR 0004): edits to the Claude Code settings, the hooks, `.git/`,
   and `scripts/check_*.py` prompt in every interactive mode; a ConfigChange hook keeps project and
   local settings from reloading mid-session (restart to apply a change); `.env` files other than
@@ -54,7 +58,11 @@ development with AI coding agents.
   changes, so a pull request cannot weaken them to pass; the full `uv run just check` runs on the
   pull request, with diff coverage reported (informational); gitleaks scans the full history;
   actionlint, from the release binary pinned by checksum, lints the workflows (ADR 0008).
-  CodeQL scans Python and the workflows; Dependabot updates uv and Actions weekly.
+  CodeQL scans Python and the workflows; Dependabot updates uv, Actions, and the .NET variant's
+  NuGet packages weekly.
+- **Bootstrap** (`scripts/bootstrap.py`, ADR 0010): turns the template into a Python or .NET
+  project and refuses a second run; the template's `check` generates both variants into empty
+  directories and runs their own `check`.
 - **Protected `main`** (`uv run just setup-repo`, owner only, ADR 0007): the six CI checks are
   required, so a red pull request cannot be merged, by the owner either; squash-only merges,
   linear history, no force push or deletion; Dependabot alerts, secret scanning, and push
@@ -105,13 +113,19 @@ uv run just             # list all recipes
 
 ## Creating a project from this template
 
-Today, use GitHub's "Use this template" button and follow "Getting started" in the new
-repository. The generated repository still contains the template itself and the `variants/`
-directory; the variants are Python, in `variants/python/`, and .NET, in `variants/dotnet/`.
+1. Use GitHub's "Use this template" button and clone the new repository.
+2. On the clean working tree, run `uv run just bootstrap python` or
+   `uv run just bootstrap dotnet`. It moves the variant to the root, removes the other variant
+   and the template-only parts, and refuses to run twice. `--target <empty directory>` writes a
+   copy instead, and `--name` sets the project name (default: the directory name).
+3. Commit on a branch and open a pull request. The bootstrap moved the variant's tests and
+   removed the template's own, so the description's `Test changes` section must say so; pass
+   the description file to `uv run just check <file>`. After the merge, the owner runs
+   `uv run just setup-repo`; a .NET project requires a seventh check, `codeql (csharp)`.
 
-The `scripts/bootstrap` script that copies the chosen variant to the repository root and removes
-the other one is the next part of T3. Creating a project
-in three steps is the acceptance criterion of T5.
+A generated project keeps the guardrail scripts, the hooks, their tests, and the template's
+ADRs; its README lists them as inherited, and its own ADRs continue the numbering (ADR 0010).
+Creating a project in three steps is the acceptance criterion of T5.
 
 ## Repository layout
 
@@ -119,7 +133,8 @@ in three steps is the acceptance criterion of T5.
 scripts/            gate scripts (standard library only)
 .claude/            Claude Code settings, hooks, and path-scoped rules
 .github/            CI and CodeQL workflows, Dependabot, CODEOWNERS, pull request template
-tests/              tests for the scripts and the hook, including real commits
+tests/              tests for the scripts and the hooks, including real commits and bootstrap
+variant.just        template recipes; bootstrap replaces it with the variant's gate list
 variants/python/    skeleton and configuration for generated Python projects
 variants/dotnet/    skeleton and configuration for generated .NET projects
 docs/adr/           architecture decision records
@@ -140,6 +155,9 @@ docs/SECURITY.md    security model and limits of the local guardrails
 - [ADR 0007: owner-run, idempotent repository setup script](docs/adr/0007-repository-setup-script.md)
 - [ADR 0008: actionlint from the release binary, pinned by checksum](docs/adr/0008-actionlint-from-the-release-binary.md)
 - [ADR 0009: .NET variant gates](docs/adr/0009-dotnet-variant-gates.md)
+- [ADR 0010: bootstrap a project from one variant](docs/adr/0010-bootstrap-a-variant.md)
+- [ADR 0011: NuGet updates and protected tests, explicit locked restore](docs/adr/0011-nuget-updates-and-protected-tests.md)
+- [ADR 0012: never-blocking formatter hook](docs/adr/0012-formatter-hook.md)
 - [Security model](docs/SECURITY.md)
 
 ## License

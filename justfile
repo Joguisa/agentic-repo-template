@@ -3,6 +3,10 @@
 
 set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
 
+# The gate list and the variant's own recipes, including `check`. In the template the file holds
+# the template recipes; bootstrap replaces it with the chosen variant's (ADR 0010).
+import 'variant.just'
+
 # List the available recipes.
 default:
     @{{just_executable()}} --list
@@ -69,25 +73,3 @@ doctor:
 # Apply repository settings and protection of main with the owner credential; try --dry-run first.
 setup-repo *flags:
     uv run python scripts/setup_repo.py {{flags}}
-
-# Run the python variant's own gates with its configuration and the root toolchain.
-[working-directory: 'variants/python']
-variant-python:
-    uv run --project ../.. ruff format --check .
-    uv run --project ../.. ruff check .
-    uv run --project ../.. mypy
-    uv run --project ../.. pytest
-
-# Run the dotnet variant's own gates: format, analyzers as errors, tests including the
-# architecture rules, vulnerable packages, and diff coverage (informational). See ADR 0009.
-[working-directory: 'variants/dotnet']
-variant-dotnet:
-    dotnet restore
-    dotnet format --verify-no-changes --no-restore
-    dotnet build --no-restore -c Release
-    uv run --project ../.. python ../../scripts/dotnet_coverage.py test -- --no-build -c Release
-    uv run --project ../.. python ../../scripts/check_dotnet_vulnerable.py
-    uv run --project ../.. python ../../scripts/dotnet_coverage.py diff
-
-# Run every blocking gate; pass the PR body file when existing tests changed.
-check body="": format-check lint typecheck test emoji commits branch (test-changes "origin/main" body) variant-python variant-dotnet claude-version coverage-diff

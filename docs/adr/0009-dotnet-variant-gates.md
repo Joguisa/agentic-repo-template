@@ -1,6 +1,6 @@
 # ADR 0009: Gate the .NET variant with SDK analyzers, xUnit, NetArchTest, and coverlet
 
-- Status: accepted
+- Status: accepted; the locked restore in decision 3 is amended by ADR 0011
 - Date: 2026-12-10
 
 ## Context
@@ -103,5 +103,4 @@ Facts checked on 2026-12-10:
 - If the runner image drops every 10.0.4xx SDK, CI fails at the first `dotnet` command until
   `global.json` moves to the next feature band. A package change needs a new lock file; CI rejects
   a stale one.
-- Dependabot does not watch the variant's packages yet; the generated project's Dependabot
-  configuration is part of the bootstrap work in T3.
+- Dependabot does not watch the variant's packages yet; ADR 0011 adds it.
