@@ -78,3 +78,10 @@ def test_dependabot_exemption_keys_on_the_pull_request_author() -> None:
         assert "dependabot" not in steps[name], name
     # github.actor is whoever triggered the run, for example a maintainer re-running a job.
     assert "github.actor" not in CI.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("workflow", WORKFLOWS, ids=lambda path: path.name)
+def test_runner_context_is_not_used_in_expressions(workflow: Path) -> None:
+    # GitHub rejects the whole workflow when the runner context appears where it is not
+    # available, such as job-level env; the shell variables ($RUNNER_TEMP) work in every step.
+    assert "runner." not in workflow.read_text(encoding="utf-8")

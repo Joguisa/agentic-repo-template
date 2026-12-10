@@ -32,7 +32,6 @@ jobs:
       CONFIG: ${{ github.workspace }}/base/pyproject.toml
       BASE_SHA: ${{ github.event.pull_request.base.sha }}
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-      BODY_FILE: ${{ runner.temp }}/pr-body.md
     defaults:
       run:
         working-directory: pr
@@ -60,7 +59,7 @@ jobs:
       - name: Write the pull request description to a file
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
-        run: printf '%s\n' "$PR_BODY" > "$BODY_FILE"
+        run: printf '%s\n' "$PR_BODY" > "$RUNNER_TEMP/pr-body.md"
 
       - name: Pull request title
         if: ${{ !cancelled() }}
@@ -73,7 +72,7 @@ jobs:
       # triggered the run (ADR 0006).
       - name: Pull request description
         if: ${{ !cancelled() && github.event.pull_request.user.login != 'dependabot[bot]' }}
-        run: python -E -s "$CHECKS/check_pr_body.py" "$BODY_FILE"
+        run: python -E -s "$CHECKS/check_pr_body.py" "$RUNNER_TEMP/pr-body.md"
 
       - name: Branch name
         if: ${{ !cancelled() && github.event.pull_request.user.login != 'dependabot[bot]' }}
@@ -93,14 +92,12 @@ jobs:
         if: ${{ !cancelled() }}
         run: >-
           python -E -s "$CHECKS/check_test_changes.py" --range "$BASE_SHA..$HEAD_SHA"
-          --body-file "$BODY_FILE" --config "$CONFIG"
+          --body-file "$RUNNER_TEMP/pr-body.md" --config "$CONFIG"
 
   check:
     name: check
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    env:
-      BODY_FILE: ${{ runner.temp }}/pr-body.md
     steps:
       - name: Check out the code under test
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -121,12 +118,12 @@ jobs:
       - name: Write the pull request description to a file
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
-        run: printf '%s\n' "$PR_BODY" > "$BODY_FILE"
+        run: printf '%s\n' "$PR_BODY" > "$RUNNER_TEMP/pr-body.md"
 
       - name: Run every gate (uv run just check)
         run: |
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
-            uv run --frozen just check "$BODY_FILE"
+            uv run --frozen just check "$RUNNER_TEMP/pr-body.md"
           else
             uv run --frozen just check
           fi
@@ -144,8 +141,8 @@ jobs:
           persist-credentials: false
 
       - name: Install gitleaks with a pinned checksum
-        working-directory: ${{ runner.temp }}
         run: |
+          cd "$RUNNER_TEMP"
           archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
           curl -sSfL -o "$archive" \
             "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${archive}"
