@@ -10,7 +10,7 @@ development with AI coding agents.
 |---|---|---|
 | T0 | Base repository, Python variant, `justfile`, pre-commit, commit message and emoji checks | Done |
 | T1 | Agent guardrails: Claude Code settings and hooks, protected tests, PR template | Done |
-| T2 | GitHub Actions CI, CodeQL, Dependabot, gitleaks, diff coverage, repository setup script, guardrail gap fixes | In progress |
+| T2 | GitHub Actions CI, CodeQL, Dependabot, gitleaks, diff coverage, repository setup script, guardrail gap fixes | Done |
 | T3 | .NET variant and equivalent gates | Planned |
 | T4 | Azure Pipelines, CI mapping, OIDC deploy module | Planned |
 | T5 | Engineering levels, architecture rules, comment heuristics, optional modules, v0.1.0 | Planned |
@@ -49,9 +49,12 @@ development with AI coding agents.
   base branch validate the title, description, branch name, commit messages, emoji, and test
   changes, so a pull request cannot weaken them to pass; the full `uv run just check` runs on the
   pull request, with diff coverage reported (informational); gitleaks scans the full history.
-  CodeQL runs once the repository is public; Dependabot updates uv and Actions weekly.
-  `uv run just setup-repo` (owner only, ADR 0007) protects `main` so that a red check blocks
-  the merge, and enables Dependabot alerts and secret scanning.
+  CodeQL scans Python and the workflows; Dependabot updates uv and Actions weekly.
+- **Protected `main`** (`uv run just setup-repo`, owner only, ADR 0007): the five CI checks are
+  required, so a red pull request cannot be merged, by the owner either; squash-only merges,
+  linear history, no force push or deletion; Dependabot alerts, secret scanning, and push
+  protection are enabled. Pull requests #6 and #7 show a blocked pull request and a weakened
+  checker that still fails.
 
 Examples of rejected commits (output captured from the hook):
 

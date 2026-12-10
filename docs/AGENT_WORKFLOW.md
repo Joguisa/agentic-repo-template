@@ -41,7 +41,7 @@ is in [SECURITY.md](SECURITY.md).
 | CI, `check` job | The pull request's own `uv run just check` with its body, including diff coverage (informational) | Yes (red check) | T2 |
 | CI, `gitleaks` job and pre-commit hook | Secrets in every commit of every branch, and in staged changes | Yes | T2 |
 | CodeQL, Dependabot | Code scanning (public repositories only) and weekly dependency updates for uv and Actions | Alerts | T2 |
-| Branch protection (`uv run just setup-repo`, owner only) | Required checks `pr-gates`, `check`, `gitleaks`, `codeql (python)`, `codeql (actions)`; up-to-date branches, linear history, no force push or deletion, admins included (ADR 0007) | Yes, once the owner runs it | T2 |
+| Branch protection (`uv run just setup-repo`, owner only) | Required checks `pr-gates`, `check`, `gitleaks`, `codeql (python)`, `codeql (actions)`; up-to-date branches, linear history, no force push or deletion, admins included (ADR 0007) | Yes | T2 |
 | Fine-grained agent token | The agent cannot change settings or protection, and the owner reviews as a distinct identity | Planned | T5 |
 
 ### Tested behavior
@@ -100,9 +100,9 @@ boundary. Not covered locally:
 - Edits made in the GitHub web interface.
 
 CI runs the checkers from the base branch, so a pull request cannot weaken them to pass, but it
-can edit the workflow file itself; that is a manual-review boundary (ADR 0006). A red check
-blocks the merge only after the owner has run `uv run just setup-repo` (ADR 0007); recovery
-from a broken required check is described in [SECURITY.md](SECURITY.md).
+can edit the workflow file itself; that is a manual-review boundary (ADR 0006). Branch
+protection (ADR 0007) makes a red check block the merge; recovery from a broken required check
+is described in [SECURITY.md](SECURITY.md).
 
 ## Model selection
 
@@ -133,3 +133,5 @@ Notes:
 | T0 | feat/t0-foundation | `just` replaces `make` (ADR 0001); gitleaks deferred to T2 |
 | T1 | feat/t1-agent-guardrails | Claude Code settings and hook (ADR 0002); protected tests (ADR 0003); CI enforcement of test changes arrives in T2 |
 | T2 (part) | feat/t2-guardrail-gaps | Guardrail gap review: ask rules, ConfigChange hook, `.env` read rules, minimum version (ADR 0004); no Stop hook (ADR 0005); PostToolUse formatter and per-variant rules deferred to T3; reviewer and test-writer subagents to T5 |
+| T2 | #4 feat/t2-ci-pipeline, #5 feat/t2-repo-protection | CI with base-branch checkers, gitleaks, CodeQL, Dependabot, diff coverage (ADR 0006); `setup_repo.py` in Python per ADR 0001 (ADR 0007); repository made public by the owner for free branch protection and code scanning |
+| T2 acceptance | #6, #7 (closed, not merged) | #6: a failing test made the merge state BLOCKED, the fix made it CLEAN. #7: a weakened `check_commit_msg.py` passed both local hooks, and `pr-gates` failed with the base branch's checker. `setup-repo` dry run, real run, and a second dry run with no changes; gitleaks over all 45 commits of all refs, no leaks. actionlint in CI with a pinned binary follows after T2 |
