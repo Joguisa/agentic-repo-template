@@ -78,5 +78,16 @@ variant-python:
     uv run --project ../.. mypy
     uv run --project ../.. pytest
 
+# Run the dotnet variant's own gates: format, analyzers as errors, tests including the
+# architecture rules, vulnerable packages, and diff coverage (informational). See ADR 0009.
+[working-directory: 'variants/dotnet']
+variant-dotnet:
+    dotnet restore
+    dotnet format --verify-no-changes --no-restore
+    dotnet build --no-restore -c Release
+    uv run --project ../.. python ../../scripts/dotnet_coverage.py test -- --no-build -c Release
+    uv run --project ../.. python ../../scripts/check_dotnet_vulnerable.py
+    uv run --project ../.. python ../../scripts/dotnet_coverage.py diff
+
 # Run every blocking gate; pass the PR body file when existing tests changed.
-check body="": format-check lint typecheck test emoji commits branch (test-changes "origin/main" body) variant-python claude-version coverage-diff
+check body="": format-check lint typecheck test emoji commits branch (test-changes "origin/main" body) variant-python variant-dotnet claude-version coverage-diff

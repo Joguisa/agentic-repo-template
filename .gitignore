@@ -5,6 +5,11 @@ __pycache__/
 build/
 dist/
 
+# .NET build output and test results
+bin/
+obj/
+TestResults/
+
 # Virtual environments and uv
 .venv/
 venv/

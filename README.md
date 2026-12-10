@@ -11,7 +11,7 @@ development with AI coding agents.
 | T0 | Base repository, Python variant, `justfile`, pre-commit, commit message and emoji checks | Done |
 | T1 | Agent guardrails: Claude Code settings and hooks, protected tests, PR template | Done |
 | T2 | GitHub Actions CI, CodeQL, Dependabot, gitleaks, diff coverage, repository setup script, guardrail gap fixes | Done |
-| T3 | .NET variant and equivalent gates | Planned |
+| T3 | .NET variant and equivalent gates, bootstrap script, formatter hook | In progress: .NET variant and gates done |
 | T4 | Azure Pipelines, CI mapping, OIDC deploy module | Planned |
 | T5 | Engineering levels, architecture rules, comment heuristics, optional modules, v0.1.0 | Planned |
 
@@ -29,6 +29,10 @@ development with AI coding agents.
   must contain emoji are listed in `[tool.check-no-emoji]` in `pyproject.toml`.
 - **Code style**: `ruff` format and lint (including commented-out code, `print`, TODO format,
   and public-API docstrings), `mypy --strict`, and `codespell`.
+- **.NET variant** (`variants/dotnet/`, ADR 0009): `dotnet format`, a build where analyzer
+  warnings are errors (nullable, recommended analyzers, code style, public API docs), xUnit tests
+  with NetArchTest architecture rules, NuGet audit and a vulnerable package check, locked package
+  versions, and coverlet coverage of the changed lines (informational). Runs in `check`.
 - **Branch names** (`scripts/check_branch_name.py`): `type/short-kebab-description` with the
   commit types; part of `check` on feature branches.
 - **Protected tests** (`scripts/check_test_changes.py`): existing test files modified or deleted
@@ -86,8 +90,9 @@ of this convention is left to review.
 
 ## Getting started
 
-Prerequisite: [uv](https://docs.astral.sh/uv/). Everything else, including `just`, is pinned in
-`uv.lock`.
+Prerequisites: [uv](https://docs.astral.sh/uv/) and, for the .NET variant's gates in `check`, the
+.NET 10 SDK (`global.json` selects the 10.0.400 feature band or a later patch). Everything else,
+including `just`, is pinned in `uv.lock`.
 
 ```text
 uv sync                 # create the environment with the pinned tools
@@ -102,10 +107,10 @@ uv run just             # list all recipes
 
 Today, use GitHub's "Use this template" button and follow "Getting started" in the new
 repository. The generated repository still contains the template itself and the `variants/`
-directory; the only variant available is Python, in `variants/python/`.
+directory; the variants are Python, in `variants/python/`, and .NET, in `variants/dotnet/`.
 
 The `scripts/bootstrap` script that copies the chosen variant to the repository root and removes
-the other one is planned for T3, when a second variant exists to choose from. Creating a project
+the other one is the next part of T3. Creating a project
 in three steps is the acceptance criterion of T5.
 
 ## Repository layout
@@ -116,6 +121,7 @@ scripts/            gate scripts (standard library only)
 .github/            CI and CodeQL workflows, Dependabot, CODEOWNERS, pull request template
 tests/              tests for the scripts and the hook, including real commits
 variants/python/    skeleton and configuration for generated Python projects
+variants/dotnet/    skeleton and configuration for generated .NET projects
 docs/adr/           architecture decision records
 docs/AGENT_WORKFLOW.md  sessions, models, and guardrail layers
 docs/SECURITY.md    security model and limits of the local guardrails
@@ -133,6 +139,7 @@ docs/SECURITY.md    security model and limits of the local guardrails
 - [ADR 0006: CI judges pull requests with the base branch's checkers](docs/adr/0006-ci-trusts-base-branch-checkers.md)
 - [ADR 0007: owner-run, idempotent repository setup script](docs/adr/0007-repository-setup-script.md)
 - [ADR 0008: actionlint from the release binary, pinned by checksum](docs/adr/0008-actionlint-from-the-release-binary.md)
+- [ADR 0009: .NET variant gates](docs/adr/0009-dotnet-variant-gates.md)
 - [Security model](docs/SECURITY.md)
 
 ## License
