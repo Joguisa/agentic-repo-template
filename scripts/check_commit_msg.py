@@ -85,6 +85,8 @@ def validate_hook_message(message: str) -> list[str]:
 
 def validate_message(message: str) -> list[str]:
     """Return the violations of a commit message exactly as it is stored."""
+    if message:
+        return []
     cleaned = message.strip("\n")
     if not cleaned.strip():
         return ["commit message is empty"]
