@@ -14,8 +14,8 @@ resolves. After eight consecutive blocks Claude Code overrides the hook and ends
 anyway. `onFailure: "block"` has no effect on `Stop` hooks, so a hook that fails to start lets
 the turn end.
 
-`just check` takes tens of seconds and needs the PR body file when existing tests changed
-(ADR 0003), which the hook would have no reliable way to find.
+`just check` takes about three minutes on a development machine and needs the PR body file when
+existing tests changed (ADR 0003), which the hook would have no reliable way to find.
 
 ## Decision
 
@@ -30,7 +30,7 @@ the turn end.
 
 ## Alternatives
 
-- **Stop hook that runs `just check` on every turn.** Adds tens of seconds to every answer,
+- **Stop hook that runs `just check` on every turn.** Adds minutes to every answer,
   loops on failures the agent cannot fix, and gives up after eight blocks.
 - **Stop hook that runs only when files changed.** Cheaper, but still blind to the PR body and
   still capped; it would duplicate CI without being a boundary.

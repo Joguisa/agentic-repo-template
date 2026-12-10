@@ -9,13 +9,15 @@ in [AGENT_WORKFLOW.md](AGENT_WORKFLOW.md); the rules for agents are in [CLAUDE.m
 The local layers (permission rules, Claude Code hooks, git hooks) guide a cooperative agent and
 catch mistakes. They are not a security boundary: they match command text and file paths, and
 an agent with a shell can reach the same effect in ways they do not recognize. The boundary is
-on the server side:
+on the server side. These controls are planned for T2 and are not active yet:
 
 - Branch protection on `main` with required status checks and required review.
 - A fine-grained personal access token for the agent, limited to this repository and to the
-  permissions it needs (contents and pull requests, read and write). It cannot change
-  repository settings, branch protection, or workflows it is not allowed to touch.
+  permissions it needs (contents and pull requests, read and write), so that it cannot change
+  repository settings or branch protection.
 - CI that runs `uv run just check` on every pull request (ADR 0005).
+
+Until they are, review of every pull request by the owner is the control.
 
 ## MCP tools
 
@@ -45,5 +47,4 @@ can be added per project, but they depend on the server's tool names and are not
 
 ## Reporting a vulnerability
 
-Report suspected vulnerabilities privately to the repository owner through GitHub's private
-vulnerability reporting, not in a public issue.
+Report suspected vulnerabilities to the repository owner privately, not in a public issue.

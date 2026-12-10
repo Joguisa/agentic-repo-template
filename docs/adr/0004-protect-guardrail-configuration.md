@@ -13,17 +13,21 @@ new allow rule to `settings.local.json` changes its own limits at once, and the 
 up in a diff.
 
 Facts from the Claude Code documentation (permissions, permission modes, hooks, settings), checked
-on 2026-12-09 and tested with Claude Code 2.1.341:
+on 2026-12-09. Items marked "tested" were also confirmed with headless runs of Claude Code
+2.1.341:
 
 - A permission path that starts with `/` is anchored at the settings source; in project settings
-  that is the project root. `//` is the absolute form. `Edit(...)` rules apply to every built-in
-  tool that edits files, including `Write` and `NotebookEdit`.
+  that is the primary working directory (tested). `//` is the absolute form. `Edit(...)` rules
+  apply to every built-in tool that edits files, including `Write` and `NotebookEdit`. Read
+  deny rules also block `Edit` and `Write` on the same paths.
 - Rules are evaluated deny, then ask, then allow. An allow rule cannot carve an exception out of
   a deny rule. A deny or ask pattern that starts with `!` carves paths out of the bare or `./`
   rules listed before it in the same file; it cannot reach rules anchored with `/`, `~/`, or `//`.
 - `.git/` and `.claude/` are protected paths: writes to them prompt in `default` and
   `acceptEdits` mode, but in `auto` mode they are routed to the classifier. Path-based ask rules
-  resolve as a prompt in `auto` mode; in `dontAsk` mode they deny the call.
+  resolve as a prompt in `auto` mode; in `dontAsk` mode they deny the call. Tested: in headless
+  runs, which cannot prompt, an `Edit(/guard.txt)` ask rule denied a `Write` to `guard.txt` in
+  both `auto` and `acceptEdits` mode while an unguarded write succeeded.
 - `ConfigChange` hooks run when a settings or skill file changes, with matchers `user_settings`,
   `project_settings`, `local_settings`, `policy_settings`, and `skills`. Exit code 2 blocks the
   reload. The blocked change stays on disk and surfaces no message to the user or to Claude; only
@@ -31,7 +35,8 @@ on 2026-12-09 and tested with Claude Code 2.1.341:
 - `disableAllHooks` follows settings precedence: managed, then `--settings`, then local project,
   then shared project, then user settings.
 - `onFailure: "block"` requires Claude Code 2.1.295 or later. The documentation states no version
-  for `ConfigChange` or for `paths:` in `.claude/rules/`.
+  for `ConfigChange`, for `!` negation in permission rules, or for `paths:` in `.claude/rules/`,
+  and it does not say whether `onFailure` applies to `ConfigChange` hooks.
 
 ## Decision
 
@@ -71,8 +76,9 @@ decision is revisited if the silent block causes real confusion.
   empty. The patterns are bare rather than anchored with `/`, because a `!` pattern cannot carve
   out of anchored rules. Tested: `.env`, `.env.local`, and `sub/.env.prod` were denied;
   `.env.example` and `sub/.env.example` were read.
-- The minimum version covers `onFailure` only. `ConfigChange` and path-scoped rules have no
-  documented minimum; they were tested with 2.1.341.
+- The minimum version covers `onFailure` only. `ConfigChange`, `!` negation, and path-scoped
+  rules have no documented minimum; they were tested with 2.1.341. `onFailure` on the
+  `ConfigChange` hook is kept for consistency even though its effect there is undocumented.
 
 ## Alternatives
 
@@ -93,7 +99,11 @@ decision is revisited if the silent block causes real confusion.
   `settings.local.json` or a `--settings` file; those can set `disableAllHooks` back to `true`.
   Only managed settings can prevent that.
 - Shell writes (`sed -i`, redirection, `Set-Content`, interpreters) to the guarded paths are not
-  matched by `Edit` rules. The reload block and the server-side layers remain the defense.
+  matched by `Edit` rules. For the settings files the reload block still keeps the change out
+  of the running session. The hook scripts and `scripts/check_*.py` are run fresh on every call,
+  so a shell edit to them takes effect at once; only review and the server-side layers catch it.
+- The file tools can no longer create or edit `.env` or `.env.*` files other than
+  `.env.example`; the owner edits them outside Claude Code.
 - Read deny rules cover the built-in tools and the Bash file commands Claude Code recognizes,
   such as `cat`. They do not cover the PowerShell tool or interpreters.
 - Hook and permission behavior depends on the installed version and is rechecked when Claude Code

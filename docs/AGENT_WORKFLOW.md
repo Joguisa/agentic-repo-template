@@ -50,6 +50,9 @@ Verified with Claude Code 2.1.340 on Windows 11 (Windows PowerShell 5.1 and Git 
 - `Read(.env)` and `Read(.env.*)` followed by `Read(!.env.example)` in one deny list block `.env`,
   `.env.local`, and `sub/.env.prod`, and leave `.env.example` and `sub/.env.example` readable
   (2.1.341).
+- A path-based ask rule such as `Edit(/guard.txt)` is honored in `auto` and `acceptEdits` mode:
+  in a headless run, which cannot prompt, the write was denied while an unguarded write
+  succeeded (2.1.341).
 - The hook runs in exec form (`command` plus `args`, no shell). `${CLAUDE_PROJECT_DIR}` is
   substituted inside `args`, and `uv` resolves to `uv.exe`.
 - PreToolUse hooks run before permission rules: a command that both rules and hook reject is
@@ -73,6 +76,8 @@ boundary. Not covered locally:
   expands aliases from the configuration, but shell writes such as `sed -i`, redirection, or
   `Set-Content` are not matched by `Edit` rules.
 - The same applies to the other guarded paths: the ask rules see only the built-in file tools.
+  The hook scripts and `scripts/check_*.py` run fresh on every call, so a shell edit to them
+  takes effect at once; the ConfigChange hook protects only the settings files.
 - `"disableAllHooks": false` in project settings can be overridden by `.claude/settings.local.json`
   or a `--settings` file or JSON string, which take precedence over project settings. The
   ConfigChange hook keeps such a change out of a running session, but the next session reads it.
