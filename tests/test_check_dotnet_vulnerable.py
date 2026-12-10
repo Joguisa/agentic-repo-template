@@ -70,15 +70,18 @@ def test_unknown_severity_counts_as_the_most_severe() -> None:
     assert len(findings) == 1
 
 
-def test_error_problems_are_reported_and_warnings_are_not() -> None:
+def test_every_problem_is_reported_whatever_its_level() -> None:
     report = {
         "version": 1,
         "problems": [
             {"text": "Restore failed.", "level": "error"},
-            {"text": "Source unreachable.", "level": "warning"},
+            {"text": "Audit source skipped.", "level": "warning"},
         ],
     }
-    assert parse_report(report) == ([], ["Restore failed."])
+    assert parse_report(report) == (
+        [],
+        ["error: Restore failed.", "warning: Audit source skipped."],
+    )
 
 
 def _write(tmp_path: Path, report: object) -> Path:

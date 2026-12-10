@@ -47,10 +47,11 @@ def parse_report(
 ) -> tuple[list[Finding], list[str]]:
     """Return the findings at or above min_severity and the problems the report declares."""
     threshold = _severity_rank(min_severity)
+    # Any declared problem fails the check, warnings included: a report that could not consult
+    # the vulnerability data must not read as a clean one.
     problems = [
-        str(problem.get("text", problem))
+        f"{problem.get('level', 'error')}: {problem.get('text', problem)}"
         for problem in report.get("problems", [])
-        if str(problem.get("level", "error")).lower() == "error"
     ]
     findings: list[Finding] = []
     for project in report.get("projects", []):
