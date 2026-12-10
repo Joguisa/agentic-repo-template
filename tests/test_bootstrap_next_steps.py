@@ -48,3 +48,9 @@ def test_template_readme_states_the_same_order() -> None:
     exact_name = readme.index("named exactly `codeql (csharp)`")
     setup_repo = readme.index("only then run `uv run just setup-repo`")
     assert first_pull_request < exact_name < setup_repo
+
+
+def test_every_bootstrap_test_is_removed_with_the_script(tmp_path: Path) -> None:
+    assert main(["python", "--target", str(tmp_path / "app")]) == 0
+    assert not list((tmp_path / "app" / "tests").glob("test_bootstrap*.py"))
+    assert not (tmp_path / "app" / "scripts" / "bootstrap.py").exists()

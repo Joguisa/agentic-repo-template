@@ -18,11 +18,9 @@ from pathlib import Path
 VARIANTS = ("python", "dotnet")
 TEMPLATE_NAME = "agentic-repo-template"
 
-TEMPLATE_FILES = (
-    "scripts/bootstrap.py",
-    "tests/test_bootstrap.py",
-    "tests/test_bootstrap_generated.py",
-)
+TEMPLATE_FILES = ("scripts/bootstrap.py",)
+# A pattern, not a list, so a new bootstrap test cannot outlive the script it imports.
+TEMPLATE_TEST_PATTERN = "tests/test_bootstrap*.py"
 DOTNET_ONLY_FILES = (
     "scripts/check_dotnet_vulnerable.py",
     "scripts/dotnet_coverage.py",
@@ -252,6 +250,7 @@ def make_plan(root: Path, variant: str, files: list[str], name: str | None) -> P
     )
     plan.removals = [
         *TEMPLATE_FILES,
+        *sorted(path.relative_to(root).as_posix() for path in root.glob(TEMPLATE_TEST_PATTERN)),
         *(DOTNET_ONLY_FILES if variant == "python" else ()),
         "variants",
     ]
