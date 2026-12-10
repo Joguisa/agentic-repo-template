@@ -15,6 +15,24 @@ development with AI coding agents.
 | T4 | Azure Pipelines, CI mapping, OIDC deploy module | Planned |
 | T5 | Engineering levels, architecture rules, comment heuristics, optional modules, v0.1.0 | Planned |
 
+T3 acceptance, from pull requests #10 and #11 and the CI run of `main` after #11 was merged
+(run 48660542559 on `ubuntu-24.04`):
+
+- **.NET example project**: `variant-dotnet` passes inside `check` on Windows and Linux, with a
+  locked restore, 23 xUnit tests including the NetArchTest rules, and no vulnerable packages.
+- **Both variants generated and checked**: `tests/test_bootstrap_generated.py` bootstraps each
+  variant into an empty directory, starts a git repository, and runs the generated
+  `uv run just check`. Both passed on Windows and in CI (`2 passed` in 70 seconds on Linux). An
+  in-place bootstrap of the Python variant in a clone passed its `check` once the pull request
+  description justified the moved tests.
+- **Formatter hook**: fresh headless Claude Code 2.1.341 sessions in a generated Python project
+  and a generated .NET project wrote an unformatted file with the `Write` tool, and the
+  PostToolUse hook formatted both (ADR 0012).
+- **Required checks match**: `tests/test_bootstrap.py` asserts that the generated
+  `REQUIRED_CHECKS` equal the generated job names: the six template checks for Python, plus
+  `codeql (csharp)` for .NET. The protection of this repository's `main` requires exactly the
+  six job names of the template's workflows.
+
 ## What is enforced today
 
 - **Commit messages** (`scripts/check_commit_msg.py`): Conventional Commits with the types
@@ -120,8 +138,14 @@ uv run just             # list all recipes
    copy instead, and `--name` sets the project name (default: the directory name).
 3. Commit on a branch and open a pull request. The bootstrap moved the variant's tests and
    removed the template's own, so the description's `Test changes` section must say so; pass
-   the description file to `uv run just check <file>`. After the merge, the owner runs
-   `uv run just setup-repo`; a .NET project requires a seventh check, `codeql (csharp)`.
+   the description file to `uv run just check <file>`. Then the owner runs
+   `uv run just setup-repo`.
+
+A .NET project requires a seventh check, `codeql (csharp)`, which no run has reported yet when
+the project is created. A required check that never reports under that exact name blocks every
+pull request, so follow this order: open the first pull request, confirm that a check named
+exactly `codeql (csharp)` appears on it, and only then run `uv run just setup-repo`. The
+bootstrap prints the same steps.
 
 A generated project keeps the guardrail scripts, the hooks, their tests, and the template's
 ADRs; its README lists them as inherited, and its own ADRs continue the numbering (ADR 0010).

@@ -64,6 +64,13 @@ next steps:
 NEXT_STEPS_TARGET = """\
 next steps: initialize a git repository there, commit, and push it to a new repository;
 `uv run just check` compares against origin/main, so run it once that ref exists"""
+# Branch protection that requires a check no workflow has reported under that exact name blocks
+# every pull request, so the C# scan must run once before setup-repo requires it (ADR 0010).
+NEXT_STEPS_DOTNET = """\
+then, for this .NET project, in this order:
+  1. open the first pull request and let its checks run
+  2. confirm that a check named exactly `codeql (csharp)` appears on it
+  3. only then run `uv run just setup-repo` with the owner's credential"""
 
 Replacements = list[tuple[str, str]]
 
@@ -339,6 +346,8 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     print(f"created a {args.variant} project in {root}")
     print(NEXT_STEPS_TARGET if args.target else NEXT_STEPS_IN_PLACE)
+    if args.variant == "dotnet":
+        print(NEXT_STEPS_DOTNET)
     return 0
 
 
