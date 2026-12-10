@@ -56,6 +56,8 @@ addopts = "-ra --strict-markers"
 [tool.coverage.run]
 source = ["scripts", ".claude/hooks"]
 relative_files = true
+patch = ["subprocess"]
+parallel = true
 branch = true
 
 [tool.coverage.report]
