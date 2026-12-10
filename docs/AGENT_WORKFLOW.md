@@ -13,13 +13,26 @@ agents are layered. The rules for agents are in [CLAUDE.md](../CLAUDE.md).
 
 ## Guardrail layers
 
-Each layer assumes the previous one can be bypassed. See ADR 0002 for the hook design and
-ADR 0003 for protected tests.
+Each layer assumes the previous one can be bypassed. See ADR 0002 for the hook design,
+ADR 0003 for protected tests, ADR 0004 for the protection of the guardrail configuration, and
+ADR 0005 for why `just check` is enforced in CI rather than by a Stop hook. The security model
+is in [SECURITY.md](SECURITY.md).
+
+## Requirements
+
+- Claude Code 2.1.295 or later. Older versions ignore `onFailure: "block"`, so a hook that fails
+  to start lets the call through. `uv run just doctor` checks the installed version and fails
+  when Claude Code is missing; `uv run just check` runs the same check and skips it when Claude
+  Code is not installed, as in CI.
 
 | Layer | What it enforces | Blocks | Since |
 |---|---|---|---|
 | `CLAUDE.md` | Rules and how to work with the guardrails | No (guidance) | T0 |
 | `.claude/settings.json`, permissions | Deny rules for pushes to `main`, force pushes, `--no-verify`, tags, releases, merges, PR edits, repository changes, `gh api` writes; bypass mode disabled | Yes | T1 |
+| `.claude/settings.json`, guardrail files | Ask rules for edits to the settings files, `.claude/hooks/**`, `.git/**`, and `scripts/check_*.py`; `disableAllHooks` set to `false` | Prompts | T2 |
+| `.claude/settings.json`, secrets | Read deny rules for `.env` and `.env.*` at any depth, except `.env.example` | Yes | T2 |
+| `.claude/hooks/config_change.py` | Project and local settings are not reloaded during a session | Yes | T2 |
+| `.claude/rules/` | Path-scoped guidance, for example for `.github/workflows/**` | No (guidance) | T2 |
 | `.claude/settings.json`, attribution | No commit trailer, PR text, or session link added by Claude Code | Yes | T1 |
 | `.claude/hooks/pre_tool_use.py` | Commit message, branch name, emoji in files, push targets, PR title and body, test changes justification, owner-only `gh` commands | Yes | T1 |
 | Git hooks (`uv run just setup`) | Formatting, lint, spelling, emoji, commit message | Yes | T0 |
@@ -31,7 +44,12 @@ ADR 0003 for protected tests.
 
 Verified with Claude Code 2.1.340 on Windows 11 (Windows PowerShell 5.1 and Git Bash 5.3):
 
-- Project settings, including hooks and permissions, are reloaded while a session runs.
+- Project settings, including hooks and permissions, are reloaded while a session runs. Since
+  T2 the ConfigChange hook blocks those reloads (2.1.341: a deny rule copied into
+  `.claude/settings.json` mid-session took effect without the hook and was ignored with it).
+- `Read(.env)` and `Read(.env.*)` followed by `Read(!.env.example)` in one deny list block `.env`,
+  `.env.local`, and `sub/.env.prod`, and leave `.env.example` and `sub/.env.example` readable
+  (2.1.341).
 - The hook runs in exec form (`command` plus `args`, no shell). `${CLAUDE_PROJECT_DIR}` is
   substituted inside `args`, and `uv` resolves to `uv.exe`.
 - PreToolUse hooks run before permission rules: a command that both rules and hook reject is
@@ -50,9 +68,24 @@ Permission rules match command text, and the hook parses command lines; neither 
 boundary. Not covered locally:
 
 - Commands hidden in script files, interpreters (`python -c`), `Start-Process`, or `find -exec`.
-- Git configuration changed without a git command, for example by editing `.git/config` with a
-  file tool. The hook blocks any git call that mentions `core.hooksPath` and expands aliases from
-  the configuration, but it does not watch file edits.
+- Git configuration changed without a git command. Edits to `.git/**` through the built-in file
+  tools prompt (ADR 0004), and the hook blocks any git call that mentions `core.hooksPath` and
+  expands aliases from the configuration, but shell writes such as `sed -i`, redirection, or
+  `Set-Content` are not matched by `Edit` rules.
+- The same applies to the other guarded paths: the ask rules see only the built-in file tools.
+- `"disableAllHooks": false` in project settings can be overridden by `.claude/settings.local.json`
+  or a `--settings` file or JSON string, which take precedence over project settings. The
+  ConfigChange hook keeps such a change out of a running session, but the next session reads it.
+  Only managed settings can prevent this.
+- The ConfigChange block is silent: the changed file stays on disk and nothing is shown to the
+  owner or the agent. Restart Claude Code to apply any settings change (ADR 0004).
+- `.env` deny rules cover the built-in file tools and the Bash file commands Claude Code
+  recognizes, such as `cat`. The PowerShell tool (`Get-Content`), interpreters, and scripts can
+  still read the files.
+- MCP tools (`mcp__<server>__<tool>`) bypass both the PreToolUse hook, which matches only `Bash`
+  and `PowerShell`, and the deny rules, which name only those tools. A GitHub MCP server can push,
+  merge, or change settings unseen. The mitigation is a fine-grained token on the server side
+  (see [SECURITY.md](SECURITY.md)).
 - Repository-dependent checks (branch, emoji scan) are skipped when the target directory is not
   yet a repository at the time of the call.
 - Edits made in the GitHub web interface.
@@ -88,3 +121,4 @@ Notes:
 |---|---|---|
 | T0 | feat/t0-foundation | `just` replaces `make` (ADR 0001); gitleaks deferred to T2 |
 | T1 | feat/t1-agent-guardrails | Claude Code settings and hook (ADR 0002); protected tests (ADR 0003); CI enforcement of test changes arrives in T2 |
+| T2 (part) | feat/t2-guardrail-gaps | Guardrail gap review: ask rules, ConfigChange hook, `.env` read rules, minimum version (ADR 0004); no Stop hook (ADR 0005); PostToolUse formatter and per-variant rules deferred to T3; reviewer and test-writer subagents to T5 |

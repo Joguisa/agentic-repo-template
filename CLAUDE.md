@@ -57,6 +57,12 @@ These rules are enforced, not only documented. Details and known gaps are in
 - `.claude/hooks/pre_tool_use.py` inspects every shell command before it runs and blocks
   `git commit`, `git push`, and `gh pr create` calls that break the conventions, with the reason.
   It reuses the checkers in `scripts/`.
+- Ask rules make edits to `.claude/settings*.json`, `.claude/hooks/**`, `.git/**`, and
+  `scripts/check_*.py` prompt the owner in every interactive mode (ADR 0004).
+- `.claude/hooks/config_change.py` blocks reloads of project and local settings during a
+  session. The block is silent; restart Claude Code to apply a settings change.
+- `.env` and `.env.*` are denied to the file tools; `.env.example` stays readable.
+- Claude Code 2.1.295 or later is required; `uv run just doctor` checks it.
 - Git hooks (`uv run just setup`) and `uv run just check` apply the same checks to every commit.
 
 How to work with them:
@@ -73,6 +79,8 @@ How to work with them:
 - Open pull requests with `gh pr create --title "<type(scope): description>" --body-file <file>`.
   `--fill`, `--web`, `--editor`, and `--template` are blocked. The hook validates the title, the
   body sections, and the test changes justification against `origin/<base>`.
+- Do not edit the guarded files through the shell to avoid the prompt, and do not read secrets
+  files through the shell or an interpreter.
 - If a hook blocks a call, fix the cause. Do not try another form of the same command to get
   around it; report the block instead if the rule seems wrong.
 
