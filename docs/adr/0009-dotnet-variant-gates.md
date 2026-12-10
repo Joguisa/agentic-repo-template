@@ -18,13 +18,15 @@ Facts checked on 2026-12-10:
 - `dotnet list package --vulnerable --format json` exits with code 0 when it reports a
   vulnerable package. With `System.Net.Http` 4.3.0 (a high severity advisory, taken from the
   local package cache) it printed the finding and still exited with 0. Restore with NuGet audit
-  and `TreatWarningsAsErrors` failed on the same package with NU1903.
+  and `TreatWarningsAsErrors` failed on the same package with NU1903. Against an unreachable
+  source the listing exited with 1 and printed plain text instead of JSON.
 - xUnit v3 4.0.4 runs on Microsoft.Testing.Platform by default, and on the .NET 10 SDK its
   MSBuild targets refuse to run under VSTest ("Testing with VSTest target is no longer
   supported"). The coverlet collector is a VSTest data collector.
 - NetArchTest.Rules 1.3.2, the package the specification names, was last released in 2021 and
-  targets netstandard2.0. On `net10.0` its rule failed for a domain type that called an adapter
-  and, separately, for one that called `System.IO.File`, and passed once the type was removed.
+  targets netstandard2.0. On `net10.0` its rule failed, in separate runs, for a domain type that
+  called an adapter, `System.IO.File`, `Console`, `System.Net.Http.HttpClient`, and
+  `System.Data.DataTable`, and passed once the type was removed.
 - coverlet's Cobertura report sits under a random directory of the results directory. diff-cover,
   already a development dependency, maps its C# lines to the git diff.
 
@@ -53,9 +55,9 @@ Facts checked on 2026-12-10:
 4. **Test runner.** The test project sets `IsTestingPlatformApplication` to `false`, which keeps
    xUnit v3 on VSTest so that the approved coverlet collector works.
 5. **Vulnerable packages.** `scripts/check_dotnet_vulnerable.py` runs the listing with
-   `--format json` and fails on any finding, on any error in the report, on output that is not
-   JSON, and on a non-zero exit code. NuGet audit on restore stays on: it fails earlier, but a
-   restore with nothing to do does not fetch new advisories, while the listing always does.
+   `--format json` and fails on any finding, on any problem the report declares (warnings
+   included), on output that is not JSON, and on a non-zero exit code. NuGet audit on restore
+   stays on as an earlier failure; the listing runs on every `check` whatever restore did.
 6. **Prerequisites.** A .NET project generated from the template still needs uv and Python: the
    Claude Code hooks, the commit and pull request checkers, `just`, and diff-cover are Python
    tools pinned in `uv.lock`. They are not rewritten in C#.
@@ -66,8 +68,8 @@ Facts checked on 2026-12-10:
 ## Alternatives
 
 - **Microsoft.Testing.Platform**, the default of xUnit v3 4.x and the direction of the .NET 10
-  SDK. It needs `coverlet.MTP` or Microsoft's coverage extension instead of the approved collector;
-  revisit when either package is approved.
+  SDK. It needs `coverlet.MTP` or `Microsoft.Testing.Extensions.CodeCoverage` instead of the
+  approved collector; revisit when either package is approved.
 - **NetArchTest.eNhancedEdition** 1.4.5, a maintained fork with the same API. The original
   package passed the deliberate violation on `net10.0`, so the fork is the fallback, not the
   default.
@@ -89,8 +91,15 @@ Facts checked on 2026-12-10:
   output in libraries, and the TODO format. Cyclomatic complexity (CA1502) is set to
   `suggestion`, which command-line builds do not print. `.claude/rules/dotnet.md` and review
   cover these until `check_comments.py` (T5).
-- There is no property-based testing library for C# comparable to hypothesis; the tests use
-  example tables.
+- No property-based testing library is approved for C# (FsCheck and CsCheck are candidates
+  comparable to hypothesis); the tests use example tables.
+- The audit fails on any severity, for direct and transitive packages, stricter than the
+  specification's "no high severity". An advisory published against a transitive test package
+  turns the required `check` red on every pull request until the package is updated; lower the
+  threshold with `--min-severity` and `NuGetAuditLevel` together if that proves too noisy.
+- The listing trusts the configured package sources for advisory data. A `nuget.config` that
+  replaces nuget.org with a feed that publishes no vulnerability data makes the check pass
+  without checking anything; such a change is a configuration change to review.
 - If the runner image drops every 10.0.4xx SDK, CI fails at the first `dotnet` command until
   `global.json` moves to the next feature band. A package change needs a new lock file; CI rejects
   a stale one.
