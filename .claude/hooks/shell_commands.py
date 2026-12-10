@@ -567,6 +567,7 @@ UV_RUN_VALUE_OPTIONS = frozenset(
     }
 )  # fmt: skip
 POSITIONAL_PREFIXES = frozenset({"timeout"})
+POSIX_SHELLS = frozenset({"bash", "sh", "zsh", "dash", "ksh"})
 
 
 def _unwrap(command: SimpleCommand, dialect: Dialect, depth: int) -> Iterator[SimpleCommand]:
@@ -625,9 +626,37 @@ def _skip_options(words: list[Word], value_options: frozenset[str]) -> list[Word
     return words[index:]
 
 
+def reads_script_from_stdin(command: SimpleCommand) -> bool:
+    """Return True when the command runs a script it reads from standard input."""
+    name, args = command.name, command.args
+    if name in POSIX_SHELLS:
+        for arg in args:
+            if not arg.literal or not arg.text.startswith("-") or arg.text == "-":
+                return arg.literal and arg.text == "-"
+            if not arg.text.startswith("--") and "s" in arg.text:
+                return True
+            if not arg.text.startswith("--") and "c" in arg.text:
+                return False
+        return True
+    if name in ("powershell", "pwsh"):
+        return any(arg.literal and arg.text == "-" for arg in args)
+    if name in ("invoke-expression", "iex"):
+        return not [arg for arg in args if arg.text.lower() not in ("-command", "-c")]
+    return False
+
+
+def _stdin_script(command: SimpleCommand, dialect: Dialect) -> tuple[str, Dialect] | str | None:
+    stdin = command.stdin
+    if stdin is None:
+        return None
+    return (stdin.text, dialect) if stdin.literal else stdin.text
+
+
 def _wrapped_script(command: SimpleCommand, dialect: Dialect) -> tuple[str, Dialect] | str | None:
     name, args = command.name, command.args
-    if name in ("bash", "sh", "zsh", "dash", "ksh"):
+    if reads_script_from_stdin(command):
+        return _stdin_script(command, "bash" if name in POSIX_SHELLS else "powershell")
+    if name in POSIX_SHELLS:
         for index, arg in enumerate(args):
             if not arg.literal:
                 return _render(command.words, dialect)

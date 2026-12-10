@@ -38,7 +38,13 @@ from guarded_commands import (  # noqa: E402
     parse_git,
     parse_options,
 )
-from shell_commands import Dialect, SimpleCommand, Word, iter_commands  # noqa: E402
+from shell_commands import (  # noqa: E402
+    Dialect,
+    SimpleCommand,
+    Word,
+    iter_commands,
+    reads_script_from_stdin,
+)
 
 BLOCK_EXIT_CODE = 2
 DIALECTS: dict[str, Dialect] = {"Bash": "bash", "PowerShell": "powershell"}
@@ -110,8 +116,13 @@ def evaluate(command: str, dialect: Dialect, cwd: Path) -> list[str]:
             _check_gh(simple, state)
         elif not simple.words[0].literal and MENTIONS_GUARDED_TOOL.search(simple.words[0].text):
             state.block("command", ["the program name is computed; run git or gh directly"])
-    if "hookspath" in command.lower() and MENTIONS_GUARDED_TOOL.search(command):
-        state.block("git", ["changing core.hooksPath disables the git hooks"])
+        elif reads_script_from_stdin(simple) and MENTIONS_GUARDED_TOOL.search(command):
+            # A pipe carries the script, and the parser does not follow pipes, so the whole
+            # command line is the only evidence of what the shell will run.
+            state.block(
+                "command",
+                ["the hook cannot inspect a script piped into a shell; run git or gh directly"],
+            )
     return state.reasons
 
 
@@ -137,12 +148,7 @@ def _check_git(simple: SimpleCommand, state: _State) -> None:
             state.block(label, ["the git subcommand is computed; the hook cannot inspect it"])
         return
     cwd = _git_directory(call, state)
-    for entry in call.config:
-        key = entry.text.split("=", 1)[0].lower()
-        if not entry.literal or key == "core.hookspath" or key.startswith("alias."):
-            state.block(label, [f"'-c {entry.text}' can bypass the git hooks or the hook checks"])
-    if any(assignment.upper().startswith("GIT_CONFIG") for assignment in simple.env):
-        state.block(label, ["GIT_CONFIG environment overrides can bypass the git hooks"])
+    state.block(label, _hook_bypass_problems(call, simple.env))
     subcommand = call.subcommand.text
     args = call.args
     if cwd is not None and subcommand not in _KNOWN_SUBCOMMANDS:
@@ -161,6 +167,27 @@ def _check_git(simple: SimpleCommand, state: _State) -> None:
         state.block("git tag", ["creating or deleting tags is reserved for the owner"])
     elif subcommand in ("switch", "checkout"):
         _track_branch_switch(args, state)
+
+
+def _hook_bypass_problems(call: GitCall, env: list[str]) -> list[str]:
+    problems = [
+        f"'-c {entry.text}' can bypass the git hooks or the hook checks"
+        for entry in call.config
+        if not entry.literal
+        or entry.text.split("=", 1)[0].lower() == "core.hookspath"
+        or entry.text.lower().startswith("alias.")
+    ]
+    if any(assignment.upper().startswith("GIT_CONFIG") for assignment in env):
+        problems.append("GIT_CONFIG environment overrides can bypass the git hooks")
+    if any("hookspath" in word.text.lower() for word in call.args):
+        problems.append("changing core.hooksPath disables the git hooks")
+    elif _is_config(call) and any(not word.literal for word in call.args):
+        problems.append("computed git config arguments cannot be inspected")
+    return problems
+
+
+def _is_config(call: GitCall) -> bool:
+    return call.subcommand is not None and call.subcommand.text == "config"
 
 
 _KNOWN_SUBCOMMANDS = frozenset(
