@@ -20,7 +20,8 @@ Active:
   cannot change. Dependabot pull requests skip only the branch name and description checks,
   keyed on the pull request author `dependabot[bot]` (ADR 0006).
 
-Applied by the owner with `uv run just setup-repo` (ADR 0007), after a `--dry-run`:
+Applied by the owner with `uv run just setup-repo` (ADR 0007), after a `--dry-run`, and active
+since 2026-12-10:
 
 - Branch protection on `main`: the five CI checks are required and bound to the GitHub Actions
   app, branches must be up to date, history is linear, force pushes and deletion are blocked,
@@ -36,8 +37,8 @@ Planned:
 - A fine-grained personal access token for the agent, limited to this repository and to the
   permissions it needs (contents and pull requests, read and write), so that it cannot change
   repository settings or branch protection and so that the owner reviews as a distinct identity.
-
-Until the protection is applied, review of every pull request by the owner is the control.
+  Until then the agent uses the owner's `gh` credential, so code owner review cannot be required
+  and review of every change to `.github/` stays a manual step.
 
 ## Recovering from a broken required check
 
