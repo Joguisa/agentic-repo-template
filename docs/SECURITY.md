@@ -20,17 +20,55 @@ Active:
   cannot change. Dependabot pull requests skip only the branch name and description checks,
   keyed on the pull request author `dependabot[bot]` (ADR 0006).
 
-Planned for the second part of T2, and not active yet:
+Applied by the owner with `uv run just setup-repo` (ADR 0007), after a `--dry-run`:
 
-- Branch protection on `main` with required status checks, so that a red check blocks the merge.
-  GitHub offers it for private repositories of personal accounts only on paid plans.
+- Branch protection on `main`: the five CI checks are required and bound to the GitHub Actions
+  app, branches must be up to date, history is linear, force pushes and deletion are blocked,
+  and the rules apply to admins too. GitHub offers branch protection for private repositories
+  of personal accounts only on paid plans; this repository is public.
+- Squash-only merges, Dependabot alerts and security updates, secret scanning, and push
+  protection.
 - Optional code owner review (`.github/CODEOWNERS`) for `.github/`, `.claude/`, `scripts/`, and
-  the build configuration.
+  the build configuration, with `--require-code-owner-review`.
+
+Planned:
+
 - A fine-grained personal access token for the agent, limited to this repository and to the
   permissions it needs (contents and pull requests, read and write), so that it cannot change
   repository settings or branch protection and so that the owner reviews as a distinct identity.
 
-Until they are, review of every pull request by the owner is the control.
+Until the protection is applied, review of every pull request by the owner is the control.
+
+## Recovering from a broken required check
+
+`scripts/setup_repo.py` protects `main` with `enforce_admins` on (ADR 0007), so the owner cannot
+merge around a required check either. A required check can break in two ways: it never reports
+(a job or CodeQL language was renamed or removed, or the workflow file is invalid), and the pull
+request waits forever on "Expected"; or it fails for reasons outside the pull request (a GitHub
+outage, a broken upstream action). Only the owner recovers, with the owner's credential, never
+through the agent. In order of preference:
+
+1. **Flaky failure.** Re-run the failed jobs: `gh run rerun <run-id> --failed`.
+2. **Renamed or removed check.** Change the job names and `REQUIRED_CHECKS` in
+   `scripts/setup_repo.py` in the same pull request; `tests/test_setup_repo.py` fails if they
+   disagree. Before merging it, check out that branch and run
+   `uv run just setup-repo --dry-run`, then `uv run just setup-repo`. The protection then
+   requires the new names, which the pull request reports, and it can be merged.
+3. **Broken workflow on `main` or a CI outage.** Lift the admin enforcement, merge the fix, and
+   restore it:
+
+   ```text
+   gh api --method DELETE repos/<owner>/<repo>/branches/main/protection/enforce_admins
+   (merge the fix, stating in the pull request why the checks were bypassed)
+   uv run just setup-repo --dry-run
+   uv run just setup-repo
+   ```
+
+   The same can be done in Settings > Branches by clearing "Do not allow bypassing the above
+   settings".
+
+After any recovery, `uv run just setup-repo --dry-run` on `main` must report no changes; that is
+the proof that the protection is back to its declared state.
 
 ## CI workflow changes
 

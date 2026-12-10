@@ -41,7 +41,8 @@ is in [SECURITY.md](SECURITY.md).
 | CI, `check` job | The pull request's own `uv run just check` with its body, including diff coverage (informational) | Yes (red check) | T2 |
 | CI, `gitleaks` job and pre-commit hook | Secrets in every commit of every branch, and in staged changes | Yes | T2 |
 | CodeQL, Dependabot | Code scanning (public repositories only) and weekly dependency updates for uv and Actions | Alerts | T2 |
-| Branch protection, fine-grained agent token | Server-side limits that no local layer can bypass; turns red checks into blocked merges | Planned (T2, second part) | T2 |
+| Branch protection (`uv run just setup-repo`, owner only) | Required checks `pr-gates`, `check`, `gitleaks`, `codeql (python)`, `codeql (actions)`; up-to-date branches, linear history, no force push or deletion, admins included (ADR 0007) | Yes, once the owner runs it | T2 |
+| Fine-grained agent token | The agent cannot change settings or protection, and the owner reviews as a distinct identity | Planned | T5 |
 
 ### Tested behavior
 
@@ -99,9 +100,9 @@ boundary. Not covered locally:
 - Edits made in the GitHub web interface.
 
 CI runs the checkers from the base branch, so a pull request cannot weaken them to pass, but it
-can edit the workflow file itself; that is a manual-review boundary (ADR 0006). Until branch
-protection is active (T2, second part, which needs a public repository or a paid plan), a red
-check does not prevent a merge.
+can edit the workflow file itself; that is a manual-review boundary (ADR 0006). A red check
+blocks the merge only after the owner has run `uv run just setup-repo` (ADR 0007); recovery
+from a broken required check is described in [SECURITY.md](SECURITY.md).
 
 ## Model selection
 
