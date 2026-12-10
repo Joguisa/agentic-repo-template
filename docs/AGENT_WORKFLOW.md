@@ -32,13 +32,13 @@ is in [SECURITY.md](SECURITY.md).
 | `.claude/settings.json`, guardrail files | Ask rules for edits to the settings files, `.claude/hooks/**`, `.git/**`, and `scripts/check_*.py`; `disableAllHooks` set to `false` | Prompts | T2 |
 | `.claude/settings.json`, secrets | Read deny rules for `.env` and `.env.*` at any depth, except `.env.example` | Yes | T2 |
 | `.claude/hooks/config_change.py` | Project and local settings are not reloaded during a session | Yes | T2 |
-| `.claude/rules/` | Path-scoped guidance, for example for `.github/workflows/**` | No (guidance) | T2 |
+| `.claude/rules/` | Path-scoped guidance for `.github/workflows/**`, Python files, and .NET files | No (guidance) | T2, T3 |
 | `.claude/settings.json`, attribution | No commit trailer, PR text, or session link added by Claude Code | Yes | T1 |
 | `.claude/hooks/pre_tool_use.py` | Commit message, branch name, emoji in files, push targets, PR title and body, test changes justification, owner-only `gh` commands | Yes | T1 |
 | Git hooks (`uv run just setup`) | Formatting, lint, spelling, emoji, commit message | Yes | T0 |
 | `uv run just check` | Every gate, including branch name and test changes over `origin/main..HEAD` | Yes | T0, T1 |
 | CI, `pr-gates` job | PR title and body, branch name, commit messages, emoji, test changes, all checked by the base branch's checkers (ADR 0006) | Yes (red check) | T2 |
-| CI, `check` job | The pull request's own `uv run just check` with its body, including diff coverage (informational) | Yes (red check) | T2 |
+| CI, `check` job | The pull request's own `uv run just check` with its body, including diff coverage (informational) and the .NET variant's gates (ADR 0009) | Yes (red check) | T2, T3 |
 | CI, `gitleaks` job and pre-commit hook | Secrets in every commit of every branch, and in staged changes | Yes | T2 |
 | CI, `actionlint` job | Workflow syntax, expressions, and `run:` scripts (with shellcheck), using a release binary pinned by checksum (ADR 0008) | Yes | T2 follow-up |
 | CodeQL, Dependabot | Code scanning (public repositories only) and weekly dependency updates for uv and Actions | Alerts | T2 |
@@ -136,3 +136,4 @@ Notes:
 | T2 (part) | feat/t2-guardrail-gaps | Guardrail gap review: ask rules, ConfigChange hook, `.env` read rules, minimum version (ADR 0004); no Stop hook (ADR 0005); PostToolUse formatter and per-variant rules deferred to T3; reviewer and test-writer subagents to T5 |
 | T2 | #4 feat/t2-ci-pipeline, #5 feat/t2-repo-protection | CI with base-branch checkers, gitleaks, CodeQL, Dependabot, diff coverage (ADR 0006); `setup_repo.py` in Python per ADR 0001 (ADR 0007); repository made public by the owner for free branch protection and code scanning |
 | T2 acceptance | #6, #7 (closed, not merged) | #6: a failing test made the merge state BLOCKED, the fix made it CLEAN. #7: a weakened `check_commit_msg.py` passed both local hooks, and `pr-gates` failed with the base branch's checker. `setup-repo` dry run, real run, and a second dry run with no changes; gitleaks over all 45 commits of all refs, no leaks. actionlint in CI with a pinned binary follows after T2 |
+| T3 (part 1) | feat/t3-dotnet-variant | .NET variant and gates (ADR 0009): `net10.0` on the preinstalled SDK, analyzers as errors, xUnit v3 on VSTest, NetArchTest.Rules proven on `net10.0`, vulnerable package check that parses JSON because the listing exits 0, coverlet diff coverage; per-variant rules files. Bootstrap, variant generation tests, and the PostToolUse formatter hook follow in part 2 |
