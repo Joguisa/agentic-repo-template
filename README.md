@@ -118,9 +118,10 @@ uv run just             # list all recipes
    `uv run just bootstrap dotnet`. It moves the variant to the root, removes the other variant
    and the template-only parts, and refuses to run twice. `--target <empty directory>` writes a
    copy instead, and `--name` sets the project name (default: the directory name).
-3. Review the changes, run `uv run just check`, commit, and open a pull request. After the first
-   merge, the owner runs `uv run just setup-repo`; a .NET project requires a seventh check,
-   `codeql (csharp)`.
+3. Commit on a branch and open a pull request. The bootstrap moved the variant's tests and
+   removed the template's own, so the description's `Test changes` section must say so; pass
+   the description file to `uv run just check <file>`. After the merge, the owner runs
+   `uv run just setup-repo`; a .NET project requires a seventh check, `codeql (csharp)`.
 
 A generated project keeps the guardrail scripts, the hooks, their tests, and the template's
 ADRs; its README lists them as inherited, and its own ADRs continue the numbering (ADR 0010).

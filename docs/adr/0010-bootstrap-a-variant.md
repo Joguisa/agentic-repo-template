@@ -35,10 +35,11 @@ a project of one variant, either in place or in an empty `--target` directory.
 1. **Platform.** A standard library Python script behind a `just` recipe, like every other task
    (ADR 0001); it runs unchanged on Windows and Linux. The `.py` suffix, unlike the
    specification's `scripts/bootstrap`, lets ruff, mypy, and pytest cover it.
-2. **Modes.** In place, it requires a clean git working tree, so `git diff` shows the result and
-   `git restore` undoes it. With `--target`, it copies the tracked files of the template into a
-   directory that is missing or empty, and transforms the copy; build output, virtual
-   environments, and caches are never copied.
+2. **Modes.** In place, it requires a clean git working tree, so `git status` shows every
+   change and `git restore .` followed by `git clean -fd` undoes it. With `--target`, it copies
+   the template's tracked files and its untracked files that are not ignored into a directory
+   that is missing or empty, and transforms the copy; build output, virtual environments, and
+   caches are never copied.
 3. **Run once.** It refuses to run when `variants/` is missing, which is the state it leaves; it
    also deletes itself. A second run is an error, not a no-op, so a partly edited project is
    never transformed twice.
@@ -83,6 +84,11 @@ a project of one variant, either in place or in an empty `--target` directory.
   the CodeQL job and a build that matches `check`; `none` is the documented default for C#.
 
 ## Consequences
+
+- In place, `origin/main` is still the template, so the bootstrap commit shows the moved and
+  removed tests as deleted (the checker ignores renames). The pull request that bootstraps the
+  project needs a `Test changes` justification, which the script's next steps and the README
+  say; a project created with `--target` starts a fresh history and does not.
 
 - The template's `check` now generates and checks two projects, about two to three extra
   minutes, and needs the .NET SDK, as it already did for `variant-dotnet`.

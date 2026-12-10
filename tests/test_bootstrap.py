@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from bootstrap import (
+    NEXT_STEPS_IN_PLACE,
     BootstrapError,
     bootstrap,
     copy_template,
@@ -20,6 +21,7 @@ from bootstrap import (
     make_plan,
     replace_once,
 )
+from check_test_changes import DEFAULT_PATTERNS, changed_tests
 from conftest import GitRunner
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -241,7 +243,9 @@ def test_distribution_name_needs_a_letter_or_digit() -> None:
         distribution_name("...")
 
 
-def test_in_place_needs_a_clean_tree_and_deletes_itself(git_repo: Path, git: GitRunner) -> None:
+def test_in_place_needs_a_clean_tree_and_deletes_itself(
+    git_repo: Path, git: GitRunner, monkeypatch: pytest.MonkeyPatch
+) -> None:
     project = git_repo
     for relative in git_files(ROOT):
         destination = project / relative
@@ -249,6 +253,7 @@ def test_in_place_needs_a_clean_tree_and_deletes_itself(git_repo: Path, git: Git
         destination.write_bytes((ROOT / relative).read_bytes())
     git("add", "-A")
     assert git("commit", "-q", "-m", "chore: copy the template").returncode == 0
+    git("branch", "template")
     (project / "scratch.txt").write_text("uncommitted\n", encoding="utf-8")
 
     with pytest.raises(BootstrapError, match="uncommitted changes"):
@@ -261,6 +266,17 @@ def test_in_place_needs_a_clean_tree_and_deletes_itself(git_repo: Path, git: Git
     assert (project / "App.slnx").is_file()
     status = git("status", "--porcelain").stdout.decode()
     assert " D scripts/bootstrap.py" in status
+
+    # Against the template, the moved and removed tests are deletions that need a justification.
+    git("add", "-A")
+    assert git("commit", "-q", "-m", "chore: bootstrap the dotnet variant").returncode == 0
+    monkeypatch.chdir(project)
+    deleted = {path for status, path in changed_tests("template..HEAD", DEFAULT_PATTERNS)}
+    assert "tests/test_bootstrap.py" in deleted
+    assert "variants/dotnet/tests/App.Tests/SlugTests.cs" in deleted
+    assert "variants/python/tests/test_text.py" in deleted
+    assert not any(path.endswith("packages.lock.json") for path in deleted)
+    assert "Test changes" in NEXT_STEPS_IN_PLACE
 
 
 def test_cli_reports_errors_and_success(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

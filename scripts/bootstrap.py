@@ -53,6 +53,17 @@ NUGET_DEPENDABOT = """\
 
 """
 MILESTONE_LOG = "\n## Milestone log\n"
+# In place, origin/main is still the template, so the moved and removed tests show as deleted and
+# the protected tests check needs a justification (ADR 0003).
+NEXT_STEPS_IN_PLACE = """\
+next steps:
+  1. review the changes, then commit them on a branch such as chore/bootstrap-project
+  2. write the pull request description; its Test changes section must say that the bootstrap
+     moved the variant's tests to the root and removed the template's own tests
+  3. run `uv run just check <description file>`, push the branch, and open the pull request"""
+NEXT_STEPS_TARGET = """\
+next steps: initialize a git repository there, commit, and push it to a new repository;
+`uv run just check` compares against origin/main, so run it once that ref exists"""
 
 Replacements = list[tuple[str, str]]
 
@@ -327,7 +338,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"bootstrap: {error}", file=sys.stderr)
         return 1
     print(f"created a {args.variant} project in {root}")
-    print("next: review the changes, then run `uv run just check` and commit")
+    print(NEXT_STEPS_TARGET if args.target else NEXT_STEPS_IN_PLACE)
     return 0
 
 

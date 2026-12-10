@@ -20,7 +20,7 @@ pytestmark = pytest.mark.generated
 
 # Output that only the variant's own gates print, so a check that skipped them cannot pass.
 EVIDENCE = {
-    "python": ("tests/test_text.py",),
+    "python": ("test_text.py",),
     "dotnet": ("dotnet restore --locked-mode", "Passed!", "no vulnerable packages"),
 }
 
