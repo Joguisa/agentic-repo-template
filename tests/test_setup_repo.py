@@ -207,3 +207,14 @@ def test_required_checks_match_workflow_job_names() -> None:
 
 def setup_repo_root() -> Path:
     return Path(setup_repo.__file__).resolve().parents[1]
+
+
+@pytest.mark.parametrize("workflow", ["ci.yml", "codeql.yml"])
+def test_required_check_workflows_run_on_every_pull_request(workflow: str) -> None:
+    # A path filter would skip the workflow on some pull requests and leave its required check
+    # waiting forever, which blocks the merge.
+    text = (setup_repo_root() / ".github" / "workflows" / workflow).read_text(encoding="utf-8")
+    trigger = re.search(r"^  pull_request:\n((?:    .*\n)*)", text, re.MULTILINE)
+    assert trigger is not None
+    assert "paths" not in trigger.group(1)
+    assert "branches: [main]" in trigger.group(1)
