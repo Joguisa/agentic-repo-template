@@ -76,6 +76,8 @@ patterns = [
     "tests/*", "*/tests/*",
     "test_*.py", "*/test_*.py", "*_test.py",
     "conftest.py", "*/conftest.py",
+    # Generated from versions declared elsewhere, so a lock file cannot weaken a test (ADR 0011).
+    "!packages.lock.json", "!*/packages.lock.json",
 ]
 
 [dependency-groups]

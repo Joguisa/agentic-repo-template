@@ -19,6 +19,8 @@ DEFAULT_PATTERNS = (
     "*_test.py",
     "conftest.py",
     "*/conftest.py",
+    "!packages.lock.json",
+    "!*/packages.lock.json",
 )
 SECTION_TITLE = "Test changes"
 PLACEHOLDERS = frozenset({"", "-", "none", "n/a", "na", "no", "nothing", "tbd", "todo"})
@@ -41,8 +43,17 @@ def load_patterns(config: Path) -> list[str]:
 
 
 def is_test_path(path: str, patterns: Iterable[str]) -> bool:
-    """Return whether a repository-relative POSIX path is a test file."""
-    return any(fnmatch.fnmatchcase(path, pattern) for pattern in patterns)
+    """Return whether a repository-relative POSIX path is a test file.
+
+    A pattern starting with '!' excludes the paths it matches, whatever the other patterns say.
+    """
+    included = excluded = False
+    for pattern in patterns:
+        if pattern.startswith("!"):
+            excluded = excluded or fnmatch.fnmatchcase(path, pattern[1:])
+        else:
+            included = included or fnmatch.fnmatchcase(path, pattern)
+    return included and not excluded
 
 
 def markdown_sections(body: str) -> dict[str, str]:

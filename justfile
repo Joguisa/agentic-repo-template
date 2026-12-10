@@ -82,12 +82,17 @@ variant-python:
 # architecture rules, vulnerable packages, and diff coverage (informational). See ADR 0009.
 [working-directory: 'variants/dotnet']
 variant-dotnet:
-    dotnet restore
+    dotnet restore --locked-mode
     dotnet format --verify-no-changes --no-restore
     dotnet build --no-restore -c Release
     uv run --project ../.. python ../../scripts/dotnet_coverage.py test -- --no-build -c Release
     uv run --project ../.. python ../../scripts/check_dotnet_vulnerable.py
     uv run --project ../.. python ../../scripts/dotnet_coverage.py diff
+
+# Regenerate the dotnet variant's lock files after a version change in Directory.Packages.props.
+[working-directory: 'variants/dotnet']
+variant-dotnet-lock:
+    dotnet restore --force-evaluate
 
 # Run every blocking gate; pass the PR body file when existing tests changed.
 check body="": format-check lint typecheck test emoji commits branch (test-changes "origin/main" body) variant-python variant-dotnet claude-version coverage-diff
