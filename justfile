@@ -30,9 +30,13 @@ lint:
 typecheck:
     uv run mypy
 
-# Run the test suite.
+# Run the test suite and record coverage for the diff report.
 test:
-    uv run pytest
+    uv run pytest --cov --cov-report=xml --cov-report=term:skip-covered
+
+# Report coverage of the lines changed since the base; informational until calibrated.
+coverage-diff base="origin/main":
+    uv run diff-cover coverage.xml --compare-branch={{base}}
 
 # Fail if any tracked file contains emoji.
 emoji:
@@ -71,4 +75,4 @@ variant-python:
     uv run --project ../.. pytest
 
 # Run every blocking gate; pass the PR body file when existing tests changed.
-check body="": format-check lint typecheck test emoji commits branch (test-changes "origin/main" body) variant-python claude-version
+check body="": format-check lint typecheck test emoji commits branch (test-changes "origin/main" body) variant-python claude-version coverage-diff
