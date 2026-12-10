@@ -102,6 +102,15 @@ def test_main_applies_the_minimum_severity(tmp_path: Path) -> None:
     assert main(["--report", str(report), "--min-severity", "high"]) == 0
 
 
+def test_main_fails_on_a_restore_problem(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Shape captured when restore failed on NU1903 before the listing could run.
+    report = {"version": 1, "problems": [{"text": "Restore failed.", "level": "error"}]}
+    assert main(["--report", str(_write(tmp_path, report))]) == 1
+    assert "Restore failed." in capsys.readouterr().err
+
+
 @pytest.mark.parametrize("content", ["not json", "[]"])
 def test_main_fails_closed_on_unreadable_output(tmp_path: Path, content: str) -> None:
     path = tmp_path / "report.json"
