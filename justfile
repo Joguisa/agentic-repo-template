@@ -54,6 +54,14 @@ pr-body file:
 branch:
     uv run python scripts/check_branch_name.py
 
+# Fail if the installed Claude Code is older than the guardrails need; skipped when absent.
+claude-version *flags:
+    uv run python scripts/check_claude_version.py {{flags}}
+
+# Verify the local toolchain the guardrails depend on, Claude Code included.
+doctor:
+    uv run python scripts/check_claude_version.py --require
+
 # Run the python variant's own gates with its configuration and the root toolchain.
 [working-directory: 'variants/python']
 variant-python:
@@ -63,4 +71,4 @@ variant-python:
     uv run --project ../.. pytest
 
 # Run every blocking gate; pass the PR body file when existing tests changed.
-check body="": format-check lint typecheck test emoji commits branch (test-changes "origin/main" body) variant-python
+check body="": format-check lint typecheck test emoji commits branch (test-changes "origin/main" body) variant-python claude-version

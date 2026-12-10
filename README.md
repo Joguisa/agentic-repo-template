@@ -9,8 +9,8 @@ development with AI coding agents.
 | Milestone | Scope | State |
 |---|---|---|
 | T0 | Base repository, Python variant, `justfile`, pre-commit, commit message and emoji checks | Done |
-| T1 | Agent guardrails: Claude Code settings and hooks, protected tests, PR template | In review |
-| T2 | GitHub Actions CI, CodeQL, Dependabot, gitleaks, diff coverage, repository setup script | Planned |
+| T1 | Agent guardrails: Claude Code settings and hooks, protected tests, PR template | Done |
+| T2 | GitHub Actions CI, CodeQL, Dependabot, gitleaks, diff coverage, repository setup script, guardrail gap fixes | In progress |
 | T3 | .NET variant and equivalent gates | Planned |
 | T4 | Azure Pipelines, CI mapping, OIDC deploy module | Planned |
 | T5 | Engineering levels, architecture rules, comment heuristics, optional modules, v0.1.0 | Planned |
@@ -40,6 +40,11 @@ development with AI coding agents.
   `main`, force pushes, `--no-verify`, tags, releases, and owner-only `gh` commands for both the
   Bash and the PowerShell tool; a PreToolUse hook validates every `git commit`, `git push`, and
   `gh pr create` before it runs. See [docs/AGENT_WORKFLOW.md](docs/AGENT_WORKFLOW.md).
+- **Guardrail configuration** (ADR 0004): edits to the Claude Code settings, the hooks, `.git/`,
+  and `scripts/check_*.py` prompt in every interactive mode; a ConfigChange hook keeps project and
+  local settings from reloading mid-session (restart to apply a change); `.env` files other than
+  `.env.example` are denied to the file tools; Claude Code 2.1.295 or later is required
+  (`uv run just doctor`). See [docs/SECURITY.md](docs/SECURITY.md) for what these do not cover.
 
 Examples of rejected commits (output captured from the hook):
 
@@ -77,6 +82,7 @@ Prerequisite: [uv](https://docs.astral.sh/uv/). Everything else, including `just
 uv sync                 # create the environment with the pinned tools
 uv run just setup       # install the pre-commit and commit-msg git hooks
 uv run just check       # run every blocking gate
+uv run just doctor      # verify the Claude Code version the guardrails need
 uv run just             # list all recipes
 ```
 
@@ -94,12 +100,13 @@ in three steps is the acceptance criterion of T5.
 
 ```text
 scripts/            gate scripts (standard library only)
-.claude/            Claude Code settings and the PreToolUse hook
+.claude/            Claude Code settings, hooks, and path-scoped rules
 .github/            pull request template
 tests/              tests for the scripts and the hook, including real commits
 variants/python/    skeleton and configuration for generated Python projects
 docs/adr/           architecture decision records
 docs/AGENT_WORKFLOW.md  sessions, models, and guardrail layers
+docs/SECURITY.md    security model and limits of the local guardrails
 ```
 
 ## Documentation
@@ -109,6 +116,9 @@ docs/AGENT_WORKFLOW.md  sessions, models, and guardrail layers
 - [ADR 0001: task logic in a justfile and Python scripts](docs/adr/0001-task-logic-in-just-and-python-scripts.md)
 - [ADR 0002: one parsing PreToolUse hook for git and gh](docs/adr/0002-claude-code-hook-design.md)
 - [ADR 0003: existing tests change only with a justification](docs/adr/0003-tests-as-contract.md)
+- [ADR 0004: protect the guardrail configuration during a session](docs/adr/0004-protect-guardrail-configuration.md)
+- [ADR 0005: enforce `just check` in CI, not with a Stop hook](docs/adr/0005-no-stop-hook-for-check.md)
+- [Security model](docs/SECURITY.md)
 
 ## License
 

@@ -60,3 +60,7 @@ with exit code 2, but a hook that fails to start or times out is a non-blocking 
   interpreters remain out of reach; the server-side layers in T2 cover `main`.
 - Tested with Claude Code 2.1.340. Hook and permission behavior depends on the installed version
   and is rechecked when Claude Code changes.
+- The minimum supported version is Claude Code 2.1.295, the first release in which
+  `onFailure: "block"` makes a failing command hook block the call; older versions let the call
+  through. `scripts/check_claude_version.py` enforces the minimum in `uv run just check` and
+  `uv run just doctor` (ADR 0004).
