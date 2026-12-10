@@ -33,7 +33,7 @@ development with AI coding agents.
   commit types; part of `check` on feature branches.
 - **Protected tests** (`scripts/check_test_changes.py`): existing test files modified or deleted
   since `origin/main` fail `check` unless the pull request body file passed to it has a real
-  `Test changes` justification (`uv run just check <body-file>`). CI enforcement arrives in T2.
+  `Test changes` justification (`uv run just check <body-file>`), locally and in CI.
 - **Pull request descriptions** (`scripts/check_pr_body.py`, `.github/pull_request_template.md`):
   required sections, no emoji or attribution, and a Squash message of at most 5 ASCII lines.
 - **Agent guardrails** (`.claude/`): Claude Code attribution is off; deny rules block pushes to
@@ -45,6 +45,12 @@ development with AI coding agents.
   local settings from reloading mid-session (restart to apply a change); `.env` files other than
   `.env.example` are denied to the file tools; Claude Code 2.1.295 or later is required
   (`uv run just doctor`). See [docs/SECURITY.md](docs/SECURITY.md) for what these do not cover.
+- **CI** (`.github/workflows/ci.yml`, ADR 0006): on every pull request, the checkers from the
+  base branch validate the title, description, branch name, commit messages, emoji, and test
+  changes, so a pull request cannot weaken them to pass; the full `uv run just check` runs on the
+  pull request, with diff coverage reported (informational); gitleaks scans the full history.
+  CodeQL runs once the repository is public; Dependabot updates uv and Actions weekly.
+  Branch protection, which makes a red check block the merge, is not active yet.
 
 Examples of rejected commits (output captured from the hook):
 
@@ -101,7 +107,7 @@ in three steps is the acceptance criterion of T5.
 ```text
 scripts/            gate scripts (standard library only)
 .claude/            Claude Code settings, hooks, and path-scoped rules
-.github/            pull request template
+.github/            CI and CodeQL workflows, Dependabot, CODEOWNERS, pull request template
 tests/              tests for the scripts and the hook, including real commits
 variants/python/    skeleton and configuration for generated Python projects
 docs/adr/           architecture decision records
@@ -118,6 +124,7 @@ docs/SECURITY.md    security model and limits of the local guardrails
 - [ADR 0003: existing tests change only with a justification](docs/adr/0003-tests-as-contract.md)
 - [ADR 0004: protect the guardrail configuration during a session](docs/adr/0004-protect-guardrail-configuration.md)
 - [ADR 0005: enforce `just check` in CI, not with a Stop hook](docs/adr/0005-no-stop-hook-for-check.md)
+- [ADR 0006: CI judges pull requests with the base branch's checkers](docs/adr/0006-ci-trusts-base-branch-checkers.md)
 - [Security model](docs/SECURITY.md)
 
 ## License

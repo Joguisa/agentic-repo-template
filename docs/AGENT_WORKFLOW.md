@@ -37,8 +37,11 @@ is in [SECURITY.md](SECURITY.md).
 | `.claude/hooks/pre_tool_use.py` | Commit message, branch name, emoji in files, push targets, PR title and body, test changes justification, owner-only `gh` commands | Yes | T1 |
 | Git hooks (`uv run just setup`) | Formatting, lint, spelling, emoji, commit message | Yes | T0 |
 | `uv run just check` | Every gate, including branch name and test changes over `origin/main..HEAD` | Yes | T0, T1 |
-| CI | The same `just check` on every pull request, with the PR body | Yes | T2 |
-| Branch protection, fine-grained agent token | Server-side limits that no local layer can bypass | Yes | T2 |
+| CI, `pr-gates` job | PR title and body, branch name, commit messages, emoji, test changes, all checked by the base branch's checkers (ADR 0006) | Yes (red check) | T2 |
+| CI, `check` job | The pull request's own `uv run just check` with its body, including diff coverage (informational) | Yes (red check) | T2 |
+| CI, `gitleaks` job and pre-commit hook | Secrets in every commit of every branch, and in staged changes | Yes | T2 |
+| CodeQL, Dependabot | Code scanning (public repositories only) and weekly dependency updates for uv and Actions | Alerts | T2 |
+| Branch protection, fine-grained agent token | Server-side limits that no local layer can bypass; turns red checks into blocked merges | Planned (T2, second part) | T2 |
 
 ### Tested behavior
 
@@ -95,8 +98,10 @@ boundary. Not covered locally:
   yet a repository at the time of the call.
 - Edits made in the GitHub web interface.
 
-The server-side layers in T2 (branch protection, required checks, a fine-grained token for the
-agent) close these for `main`.
+CI runs the checkers from the base branch, so a pull request cannot weaken them to pass, but it
+can edit the workflow file itself; that is a manual-review boundary (ADR 0006). Until branch
+protection is active (T2, second part, which needs a public repository or a paid plan), a red
+check does not prevent a merge.
 
 ## Model selection
 
