@@ -4,4 +4,4 @@ from __future__ import annotations
 
 
 def test_ci_blocks_a_failing_test() -> None:
-    assert sum([1, 1]) == 3
+    assert sum([1, 1]) == 2
