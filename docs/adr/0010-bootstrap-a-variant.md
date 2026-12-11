@@ -94,7 +94,10 @@ a project of one variant, either in place or in an empty `--target` directory.
   minutes, and needs the .NET SDK, as it already did for `variant-dotnet`.
 - The `codeql (csharp)` job is verified against the documentation and by the generated
   workflow tests, but it never runs in the template; the first generated .NET project is
-  where it first runs.
+  where it first runs. Branch protection that requires a check no run has reported under that
+  exact name blocks every pull request, so the owner of a .NET project opens the first pull
+  request, confirms that `codeql (csharp)` appears under that name, and only then runs
+  `setup-repo`; the README and the bootstrap output state this order.
 - The generated project keeps the template's name for the .NET solution and namespaces (`App`)
   and for the Python package (`app`); renaming them is the owner's first change in the new
   project.

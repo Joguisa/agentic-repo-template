@@ -20,8 +20,13 @@ uv run just setup-repo --dry-run  # owner: show the repository settings and prot
 uv run just             # list all recipes
 ```
 
-Run `uv run just setup-repo` once with the owner's credential after the first push: it protects
-`main` and requires the seven CI checks, including `codeql (csharp)` (ADR 0007, ADR 0010).
+Protect `main` in this order, because a required check that no workflow has reported under that
+exact name blocks every pull request (ADR 0007, ADR 0010):
+
+1. Open the first pull request and let its checks run.
+2. Confirm that a check named exactly `codeql (csharp)` appears on it.
+3. Only then run `uv run just setup-repo` with the owner's credential. It requires the seven CI
+   checks: the six of the template and `codeql (csharp)`.
 
 ## What is enforced
 
