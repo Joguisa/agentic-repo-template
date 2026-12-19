@@ -35,7 +35,8 @@ tooling where possible (hooks, CI, branch protection); this file is the guide.
   - Breaking changes: `!` after the type or scope, or a `BREAKING CHANGE:` footer.
   - Description: imperative mood, lowercase first letter, no trailing period, first line at
     most 72 characters.
-  - Optional body after a blank line, lines at most 100 characters, explaining why.
+  - Optional body after a blank line, lines at most 100 characters, explaining why. Commits
+    authored by Dependabot are exempt from the line width only (ADR 0014).
   - The whole message must be ASCII.
   - Forbidden: attribution trailers, `--no-verify`, amending or rebasing published commits.
   - One commit is one logical change that builds and passes `uv run just check`. Do not mix

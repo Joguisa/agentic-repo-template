@@ -40,7 +40,8 @@ T3 acceptance, from pull requests #10 and #11 and the CI run of `main` after #11
   header up to 72 characters with a lowercase description and no trailing period; body lines up
   to 100 characters; no `Co-Authored-By`, "Generated with", or other attribution trailers. Runs
   as a `commit-msg` hook, over a revision range, or on a pull request title, which is limited to
-  64 characters to leave room for the squash suffix ` (#N)` (ADR 0013).
+  64 characters to leave room for the squash suffix ` (#N)` (ADR 0013). Dependabot commits skip
+  the body line width and nothing else (ADR 0014).
   The hook ignores `#` comment lines and the scissors section because git may strip them after
   the hook runs; range mode (`uv run just commits`, part of `check`) validates the stored
   message verbatim, so nothing hidden there reaches a pull request unnoticed.
