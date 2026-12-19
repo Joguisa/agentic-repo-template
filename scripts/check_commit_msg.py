@@ -11,6 +11,10 @@ from pathlib import Path
 ALLOWED_TYPES = ("feat", "fix", "refactor", "test", "docs", "chore", "ci", "build", "perf")
 MAX_HEADER_LENGTH = 72
 MAX_BODY_LINE_LENGTH = 100
+# The squash merge appends " (#N)" to the pull request title and the title cannot know N when it is
+# written, so it reserves room for a four-digit number. The title is the squash header (ADR 0013).
+SQUASH_SUFFIX_RESERVE = len(" (#9999)")
+MAX_TITLE_LENGTH = MAX_HEADER_LENGTH - SQUASH_SUFFIX_RESERVE
 
 HEADER_PATTERN = re.compile(
     r"^(?P<type>[a-z]+)(?:\((?P<scope>[a-z0-9][a-z0-9._/-]*)\))?(?P<breaking>!)?: (?P<desc>.+)$"
@@ -70,6 +74,17 @@ def validate_header(header: str) -> list[str]:
     if commit_type not in ALLOWED_TYPES:
         errors.append(f"unknown type '{commit_type}'; allowed: {', '.join(ALLOWED_TYPES)}")
     errors.extend(_description_errors(match.group("desc")))
+    return errors
+
+
+def validate_title(title: str) -> list[str]:
+    """Return the violations of a pull request title, which must leave room for ' (#N)'."""
+    errors = validate_header(title)
+    if MAX_TITLE_LENGTH < len(title) <= MAX_HEADER_LENGTH:
+        errors.append(
+            f"title is {len(title)} characters; the maximum is {MAX_TITLE_LENGTH} so that the "
+            f"squash suffix ' (#N)' keeps the commit header within {MAX_HEADER_LENGTH}"
+        )
     return errors
 
 
@@ -179,7 +194,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         if args.title is not None:
-            errors = validate_header(args.title)
+            errors = validate_title(args.title)
             _report("title", errors)
             failed = bool(errors)
         elif args.revision_range is not None:
