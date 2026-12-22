@@ -35,13 +35,15 @@ tooling where possible (hooks, CI, branch protection); this file is the guide.
   - Breaking changes: `!` after the type or scope, or a `BREAKING CHANGE:` footer.
   - Description: imperative mood, lowercase first letter, no trailing period, first line at
     most 72 characters.
-  - Optional body after a blank line, lines at most 100 characters, explaining why.
+  - Optional body after a blank line, lines at most 100 characters, explaining why. Commits
+    authored by Dependabot are exempt from the line width only (ADR 0014).
   - The whole message must be ASCII.
   - Forbidden: attribution trailers, `--no-verify`, amending or rebasing published commits.
   - One commit is one logical change that builds and passes `uv run just check`. Do not mix
     refactoring with functional changes.
 - Branch names: `type/short-kebab-description`, for example `feat/runner-resume`.
-- Pull request title follows the commit format. The description follows
+- Pull request title follows the commit format and is at most 64 characters, so that the squash
+  suffix ` (#N)` keeps the commit header within 72 (ADR 0013). The description follows
   `.github/pull_request_template.md`: `What`, `Why`, `How it was tested`, `Test changes`
   (mandatory when existing tests are touched), `Risk`, and `Squash message` (the proposed squash
   commit body: at most 5 lines, ASCII), plus the checklist of critical areas.
