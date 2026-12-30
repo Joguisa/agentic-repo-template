@@ -104,7 +104,8 @@ boundary. Not covered locally:
   `git -C`. A directory changed another way (`popd`, `env -C`, `uv run --directory`, `--git-dir`)
   is not tracked, a `cd` inside a subshell carries over to the commands after it, and a `git init`
   inside an existing repository is checked against the outer one. A branch switched earlier in
-  the same command line is assumed for every later call, even in another repository. In each
+  the same command line is assumed for every later call, even in another repository. In
+  `cd A || cd B` the hook assumes `B`, although the shell stays in `A` when `A` exists. In each
   case the repository checks can inspect the wrong repository or branch.
 - A git alias defined only in a repository other than this project, in a directory that does not
   resolve, is not expanded.
