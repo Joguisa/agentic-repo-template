@@ -100,8 +100,14 @@ boundary. Not covered locally:
   and `PowerShell`, and the deny rules, which name only those tools. A GitHub MCP server can push,
   merge, or change settings unseen. The mitigation is a fine-grained token on the server side
   (see [SECURITY.md](SECURITY.md)).
-- Repository-dependent checks (branch, emoji scan) are skipped when the target directory is not
-  yet a repository at the time of the call.
+- The hook follows directory commands (`cd`, `pushd`, `Set-Location`, and their aliases) and
+  `git -C`. A directory changed another way (`popd`, `env -C`, `uv run --directory`, `--git-dir`)
+  is not tracked, a `cd` inside a subshell carries over to the commands after it, and a `git init`
+  inside an existing repository is checked against the outer one. A branch switched earlier in
+  the same command line is assumed for every later call, even in another repository. In each
+  case the repository checks can inspect the wrong repository or branch.
+- A git alias defined only in a repository other than this project, in a directory that does not
+  resolve, is not expanded.
 - Edits made in the GitHub web interface.
 - Files changed through a shell command are not formatted by the PostToolUse hook, and in C# it
   fixes whitespace only; the format gates in `check` catch the rest (ADR 0012).
