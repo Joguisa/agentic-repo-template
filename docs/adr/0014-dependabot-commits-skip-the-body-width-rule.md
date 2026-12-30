@@ -23,7 +23,7 @@ commits of a pull request, and their bodies, never reach `main`.
 `check_commit_msg.py --range` skips the body line width rule for a commit whose author address
 matches `^[0-9]+\+dependabot\[bot\]@users\.noreply\.github\.com$` (`is_dependabot_author`).
 `validate_message` takes a keyword-only `check_body_width`, true by default, so the `commit-msg`
-hook, the `gh pr create` hook, and every other caller keep the old behavior.
+hook, the `git commit` check of the PreToolUse hook, and every other caller keep the old behavior.
 
 Everything else still applies to those commits: the header format, type, imperative mood and
 72-character limit, the blank line after the header, ASCII only (and so no emoji), and the ban on
@@ -41,8 +41,8 @@ because the exemption cannot be used for anything else:
 
 - The rule is cosmetic. A long line is not an injection, a leak, or a policy bypass, and the
   other rules that matter (ASCII, emoji, attribution, header) still run on the forged commit.
-- Squash merge keeps only the pull request title on `main`, so a forged commit leaves no
-  trace in the history that the rule protects.
+- Squash merge discards the branch commits, so a forged commit leaves no trace in the history
+  that the rule protects.
 - The pull request still faces the gates that do not depend on the author: gitleaks, the title,
   the test changes check, and `check`. Branch protection requires them before a merge.
 
@@ -65,9 +65,9 @@ the gated steps never mention Dependabot.
 
 ## Consequences
 
-- Dependabot pull requests pass the commit message gate in CI and locally, once the checker
-  with this change is on `main`, because CI judges a pull request with the base branch checker.
-  A Dependabot pull request that was opened earlier passes after Dependabot rebases it.
+- The commit message check of a Dependabot pull request passes once this change is on `main` and
+  the pull request is rebased on it: `pr-gates` runs the checker of the base branch, and the
+  `check` job runs the one on the pull request branch.
 - The exemption keys on data that a committer controls. If the width rule ever protects
   something that a forged commit could harm, such as a tool that parses commit bodies, key the
   exemption on the pull request author as well, or drop it.
