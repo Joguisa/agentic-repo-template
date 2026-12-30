@@ -9,7 +9,7 @@ A Dependabot commit message carries release note and comparison URLs, and some l
 than the 100-column body rule (a real message of this repository has a line of 148 characters; a
 project with more updates in one group has several). Dependabot cannot be configured to wrap them,
 so the `pr-gates` step "Commit messages" and the local `commits` recipe, both range mode, fail
-every Dependabot pull request, and a required check blocks it from merging.
+such a pull request, and a required check blocks it from merging.
 
 ADR 0006 already exempts the branch name and description steps by pull request author. This
 decision is narrower: one rule, inside the checker, decided per commit.
@@ -85,8 +85,8 @@ still pins that the gated steps never mention Dependabot.
 ## Alternatives
 
 - **Skip the "Commit messages" step for Dependabot pull requests in `ci.yml`.** It also skips the
-  header, ASCII, and attribution rules, which the task requires to stay, and it does not fix the
-  local `commits` recipe.
+  header, ASCII, and attribution rules, which must stay, and it does not fix the local `commits`
+  recipe.
 - **Match free text, such as a `Signed-off-by: dependabot[bot]` line or a `dependabot/` branch.**
   Both are easier to forge than the author address and they are not what git records as the author.
 - **Raise the limit for every commit.** It weakens the rule for people to fix one bot.
