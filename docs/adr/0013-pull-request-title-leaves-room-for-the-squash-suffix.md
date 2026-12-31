@@ -23,7 +23,9 @@ worst case of a four-digit number, so the same rule applies in CI (`--title`) an
 `gh pr create` hook, and it needs no change to the workflow.
 
 Commit headers keep the 72-character limit, and range mode is unchanged: it still counts the
-suffix against 72, which a title within 64 characters always satisfies.
+suffix against 72, which a title within 64 characters always satisfies. Dependabot is the
+exception: CI does not check the length of its titles, nor range mode the headers of its branch
+commits (ADR 0006, ADR 0014).
 
 ## Alternatives
 

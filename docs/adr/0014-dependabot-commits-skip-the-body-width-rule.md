@@ -1,4 +1,4 @@
-# ADR 0014: Dependabot commits skip the body width rule
+# ADR 0014: Dependabot commits skip the length rules
 
 - Status: accepted
 - Date: 2026-12-19
@@ -9,7 +9,7 @@ A Dependabot commit message carries release note and comparison URLs, and some l
 than the 100-column body rule (a real message of this repository has a line of 148 characters; a
 project with more updates in one group has several). Dependabot cannot be configured to wrap them,
 so the `pr-gates` step "Commit messages" and the local `commits` recipe, both range mode, fail
-every Dependabot pull request, and a required check blocks it from merging.
+such a pull request, and a required check blocks it from merging.
 
 ADR 0006 already exempts the branch name and description steps by pull request author. This
 decision is narrower: one rule, inside the checker, decided per commit.
@@ -23,51 +23,84 @@ commits of a pull request, and their bodies, never reach `main`.
 `check_commit_msg.py --range` skips the body line width rule for a commit whose author address
 matches `^[0-9]+\+dependabot\[bot\]@users\.noreply\.github\.com$` (`is_dependabot_author`).
 `validate_message` takes a keyword-only `check_body_width`, true by default, so the `commit-msg`
-hook, the `gh pr create` hook, and every other caller keep the old behavior.
+hook, the `git commit` check of the PreToolUse hook, and every other caller keep the old behavior.
 
-Everything else still applies to those commits: the header format, type, imperative mood and
-72-character limit, the blank line after the header, ASCII only (and so no emoji), and the ban on
-attribution lines.
+Everything else still applies to those commits: the header format, type and imperative mood, the
+blank line after the header, ASCII only (and so no emoji), and the ban on attribution lines. The
+72-character header limit also applied until the amendment below.
 
 The address is read with `%ae`, the author address as stored, not `%aE`, which `.mailmap` can
 rewrite. The committer is not consulted: GitHub records itself as the committer of a Dependabot
 commit.
 
+## Amendment (2026-12-30): the header limit on branch commits
+
+This widens the exemption above to a second rule. Dependabot also writes headers over the limit:
+"build(deps-dev): bump the dev-tools group across 1 directory with 4 updates" is 75 characters,
+so the width exemption alone left that pull request failing both range checks. Settings in
+`.github/dependabot.yml` can shorten a header, but none bounds its length, because Dependabot
+composes it from the group or dependency names, versions, and counts.
+
+`check_commit_msg.py --range` now also skips the 72-character header limit when both hold:
+
+- the author address is the Dependabot noreply address, and
+- the header does not end with ` (#N)`.
+
+`validate_message` takes a second keyword-only flag, `check_header_length`, true by default.
+
+It is safe because of what reaches `main`. Squash merge discards the branch commits, the only
+ones without the suffix. GitHub adds ` (#N)` to the squash header and records the pull request
+author as its author, so the squash commit of a Dependabot pull request is still measured
+wherever range mode reads it. Length is cosmetic: the format, ASCII, emoji, and attribution
+rules still run.
+
+CI also skips the title length for Dependabot pull requests (ADR 0006), because their titles are
+as long as their commit headers. In this template nothing measures the squash commit after the
+merge: a push to `main` runs the range check over an empty range. The only defense for that header
+is the title typed at merge, which for a long Dependabot title has to be shortened by hand.
+sql-eval-harness adds an advisory `main-commits` workflow for this (its ADR 0023). Under this
+rule, a Dependabot squash header whose suffix was removed at merge is not measured by any range
+check, including such a workflow.
+
 ## Forgery and the accepted risk
 
 The author of a commit is a free text field. Anyone who can push a branch can write the
-Dependabot address into a commit and lose the width limit for that commit. This is accepted
+Dependabot address into a commit and lose both length limits for that commit. This is accepted
 because the exemption cannot be used for anything else:
 
-- The rule is cosmetic. A long line is not an injection, a leak, or a policy bypass, and the
-  other rules that matter (ASCII, emoji, attribution, header) still run on the forged commit.
-- Squash merge keeps only the pull request title on `main`, so a forged commit leaves no
-  trace in the history that the rule protects.
+- The rules are cosmetic. A long line is not an injection, a leak, or a policy bypass, and the
+  other rules that matter (ASCII, emoji, attribution, header format) still run on the forged
+  commit.
+- Squash merge discards the branch commits, so a forged commit leaves no trace in the history
+  that the rule protects.
 - The pull request still faces the gates that do not depend on the author: gitleaks, the title,
   the test changes check, and `check`. Branch protection requires them before a merge.
 
 The pull request author (`github.event.pull_request.user.login`) is a stronger signal, and ADR
 0006 uses it for the steps that CI skips. It is not used here because the checker also runs
 locally and reads commits, not the event, and because a `--range` argument must stay enough to
-reproduce the CI result. The workflow is unchanged, so `tests/test_workflows.py` still pins that
-the gated steps never mention Dependabot.
+reproduce the CI result. The "Commit messages" step is unchanged, so `tests/test_workflows.py`
+still pins that the gated steps never mention Dependabot.
 
 ## Alternatives
 
 - **Skip the "Commit messages" step for Dependabot pull requests in `ci.yml`.** It also skips the
-  header, ASCII, and attribution rules, which the task requires to stay, and it does not fix the
-  local `commits` recipe.
+  header, ASCII, and attribution rules, which must stay, and it does not fix the local `commits`
+  recipe.
 - **Match free text, such as a `Signed-off-by: dependabot[bot]` line or a `dependabot/` branch.**
   Both are easier to forge than the author address and they are not what git records as the author.
 - **Raise the limit for every commit.** It weakens the rule for people to fix one bot.
+- **Shorten the headers in `.github/dependabot.yml`,** by renaming the `dev-tools` group or
+  dropping `include: scope`. It keeps every rule and fixes today's headers, but a larger update
+  or a second directory can exceed the limit again.
 - **Wrap or rewrite Dependabot's messages.** Dependabot has no option for it, and rewriting its
   commits breaks its ability to update the branch.
 
 ## Consequences
 
-- Dependabot pull requests pass the commit message gate in CI and locally, once the checker
-  with this change is on `main`, because CI judges a pull request with the base branch checker.
-  A Dependabot pull request that was opened earlier passes after Dependabot rebases it.
+- The commit message check of a Dependabot pull request passes once this change is on `main` and
+  the pull request is rebased on it: `pr-gates` runs the checker of the base branch, and the
+  `check` job runs the one on the pull request branch.
 - The exemption keys on data that a committer controls. If the width rule ever protects
   something that a forged commit could harm, such as a tool that parses commit bodies, key the
   exemption on the pull request author as well, or drop it.
